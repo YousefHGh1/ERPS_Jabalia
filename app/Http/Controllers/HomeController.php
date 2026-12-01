@@ -121,13 +121,13 @@ class HomeController extends Controller
                 })
                 ->selectRaw("CASE
                     WHEN employees.department_id IS NULL OR departments.id IS NULL THEN 'غير محدد'
-                    ELSE departments.name
+                    ELSE ANY_VALUE(departments.name)
                 END AS name")
                 ->selectRaw('COUNT(employees.id) AS employees_count')
                 ->groupByRaw("CASE
                     WHEN employees.department_id IS NULL OR departments.id IS NULL THEN 'غير محدد'
-                    ELSE departments.name
-                END, employees.department_id, departments.id")
+                    ELSE departments.id
+                END")
                 ->get()
                 ->map(fn ($row) => [
                     'name' => (string) $row->name,
