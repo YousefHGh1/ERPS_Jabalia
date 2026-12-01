@@ -67,6 +67,28 @@ class CitizenController extends Controller
         }
     }
 
+    /**
+     * Fetch the citizen API record for internal employee synchronization.
+     * The access token is passed by reference so a batch can reuse one token.
+     */
+    public function getCitizenDataForSync(string $cznId, Request $request, ?string &$accessToken = null): ?array
+    {
+        if ($cznId === '') {
+            return null;
+        }
+
+        $accessToken ??= $this->getAccessToken();
+        if (! $accessToken) {
+            return null;
+        }
+
+        $headers = $this->getHeaders($accessToken, $cznId, $request->ip(), $request->userAgent());
+        $url = 'https://ws.gov.ps/citizen/id/' . rawurlencode($cznId);
+        $citizenData = $this->fetchCitizenData($url, $headers);
+
+        return is_array($citizenData['data'] ?? null) ? $citizenData['data'] : null;
+    }
+
     private function getAccessToken()
     {
         $clientId = config('services.citizen_api.client_id');

@@ -33,6 +33,11 @@
                     <a href="{{ route('tawjihi.export') }}" class="btn btn-info font-weight-bolder btn-sm mr-2">
                         <i class="fas fa-graduation-cap ml-1"></i> تقرير التوجيهي
                     </a>
+                    @can('update employees')
+                        <button type="button" class="btn btn-light-info font-weight-bolder btn-sm mr-2" id="sync-citizen-data" title="تحديث حالة الحياة وبيانات المعالين فقط">
+                            <i class="fas fa-sync-alt ml-1"></i> مزامنة حالة الحياة والمعالين
+                        </button>
+                    @endcan
                     @can('store employees')
                         <a class="btn btn-primary font-weight-bolder btn-sm mr-2" data-toggle="modal" data-target="#createModal">
                             <i class="fas fa-plus ml-1"></i> {{ __('Create') }}
@@ -158,6 +163,83 @@
             $(document).ready(function() {
                 const filterForm = $('#filter-form');
 
+                const syncCitizenButton = document.getElementById('sync-citizen-data');
+                if (syncCitizenButton) {
+                    const originalButtonHtml = syncCitizenButton.innerHTML;
+                    const syncUrl = "{{ route('employees.sync-citizen-data', [], false) }}";
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+                    syncCitizenButton.addEventListener('click', function() {
+                        if (!window.confirm('سيتم تحديث حالة الحياة للموظفين ومزامنة بيانات المعالين من خدمة المواطن. لن يتم تغيير اسم الموظف أو رقم هويته أو بياناته الوظيفية. هل تريد المتابعة؟')) {
+                            return;
+                        }
+
+                        syncCitizenButton.disabled = true;
+                        let offset = 0;
+                        let total = 0;
+                        let errorCount = 0;
+                        let updatedDependents = 0;
+                        let createdDependents = 0;
+                        let updatedEmployees = 0;
+
+                        const runNextChunk = function() {
+                            syncCitizenButton.innerHTML = '<i class="fas fa-spinner fa-spin ml-1"></i> جارٍ التحديث ' + Math.min(offset, total) + ' / ' + total;
+
+                            fetch(syncUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRF-TOKEN': csrfToken,
+                                    'Accept': 'application/json',
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ offset: offset })
+                            })
+                            .then(function(response) {
+                                if (!response.ok) throw new Error('sync_failed');
+                                return response.json();
+                            })
+                            .then(function(data) {
+                                if (!data.success) throw new Error('sync_failed');
+                                total = data.total;
+                                offset = data.next_offset;
+                                errorCount += data.summary.errors || 0;
+                                updatedDependents += data.summary.dependents_updated || 0;
+                                createdDependents += data.summary.dependents_created || 0;
+                                updatedEmployees += data.summary.employees_updated || 0;
+
+                                if (data.done) {
+                                    syncCitizenButton.innerHTML = originalButtonHtml;
+                                    syncCitizenButton.disabled = false;
+                                    if (window.toastr) {
+                                        const message = 'تمت المزامنة. موظفون حُدثت حالة حياتهم: ' + updatedEmployees + '، معالون حُدثوا: ' + updatedDependents + '، معالون أضيفوا: ' + createdDependents + '.' + (errorCount ? ' تعذر تحديث بعض السجلات: ' + errorCount : '');
+                                        if (window.toastr) {
+                                            window.toastr[errorCount ? 'warning' : 'success'](message);
+                                            window.setTimeout(function() { window.location.reload(); }, 1600);
+                                        } else {
+                                            window.alert(message);
+                                            window.location.reload();
+                                        }
+                                    } else {
+                                        window.location.reload();
+                                    }
+                                    return;
+                                }
+
+                                runNextChunk();
+                            })
+                            .catch(function() {
+                                syncCitizenButton.innerHTML = originalButtonHtml;
+                                syncCitizenButton.disabled = false;
+                                const message = 'توقفت المزامنة بسبب خطأ في الاتصال. يمكنك الضغط على الزر لإعادة المحاولة.';
+                                if (window.toastr) window.toastr.error(message);
+                                else window.alert(message);
+                            });
+                        };
+
+                        runNextChunk();
+                    });
+                }
+
                 // initialize bootstrap-select on page load with specific options to prevent jitter
                 if ($.fn.selectpicker) {
                     $('.selectpicker').selectpicker({
@@ -167,9 +249,28 @@
                     });
                 }
 
+                let employeeSearchTimer = null;
+                const refreshEmployeeResults = function() {
+                    const params = new URLSearchParams(filterForm.serialize());
+                    params.delete('page');
+                    const query = params.toString();
+                    const url = "{{ route('employees.index') }}" + (query ? '?' + query : '');
+                    window.history.replaceState({}, '', url);
+                    fetchEmployees(query);
+                };
+
                 filterForm.on('submit', function(e) {
                     e.preventDefault();
-                    fetchEmployees($(this).serialize());
+                    window.clearTimeout(employeeSearchTimer);
+                    refreshEmployeeResults();
+                });
+                filterForm.on('input', 'input[type="text"], input[type="search"]', function() {
+                    window.clearTimeout(employeeSearchTimer);
+                    employeeSearchTimer = window.setTimeout(refreshEmployeeResults, 320);
+                });
+                filterForm.on('change', 'select, input[type="date"]', function() {
+                    window.clearTimeout(employeeSearchTimer);
+                    refreshEmployeeResults();
                 });
 
                 $('#export-csv').on('click', function(e) {
@@ -212,7 +313,6 @@
                     const search = window.location.search || '';
                     const params = search.startsWith('?') ? search.substring(1) : search;
                     // Avoid empty calls
-                    if (params.trim() === '') return;
                     fetchEmployees(params);
                 });
 

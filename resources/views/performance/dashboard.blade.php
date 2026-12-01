@@ -17,7 +17,7 @@
 @endsection
 
 @section('content')
-    <div class="container-fluid">
+    <div class="container-fluid performance-dashboard">
         {{-- ترويسة الصفحة — موحّدة مع هوية القسم --}}
         <x-page-header
             title="{{ __('Performance Monitoring') }}"
@@ -31,173 +31,126 @@
         @endcannot
 
         @can('monitor performance')
-        <!-- Quick Stats -->
-        <div class="row mb-5">
-            <div class="col-xl-3 col-md-6 mb-4">
-                <x-admin.stat-card
-                    :title="__('Server Load')"
-                    :value="'--'"
-                    icon="fa-server"
-                    color="primary"
-                    :link="route('performance.metrics')"
-                    :linkText="__('View Details')"
-                />
+        <section class="performance-overview mb-5" aria-label="Performance overview">
+            <div class="performance-overview-heading">
+                <div>
+                    <span class="performance-eyebrow">{{ __('Live system metrics') }}</span>
+                    <h2>{{ __('System Overview') }}</h2>
+                </div>
+                <span class="performance-live-mark is-loading" id="performance_connection_state" role="status" aria-live="polite"><i class="fas fa-circle" aria-hidden="true"></i><span class="performance-state-label">{{ __('Loading metrics') }}</span></span>
             </div>
-            <div class="col-xl-3 col-md-6 mb-4">
-                <x-admin.stat-card
-                    :title="__('Memory Usage')"
-                    :value="'--'"
-                    icon="fa-memory"
-                    color="warning"
-                    :link="route('performance.metrics')"
-                    :linkText="__('View Details')"
-                />
+            <div class="performance-kpi-grid" role="list">
+                <article class="performance-kpi performance-kpi-load" role="listitem">
+                    <div class="performance-kpi-label"><span class="performance-kpi-icon"><i class="fas fa-server" aria-hidden="true"></i></span>{{ __('Server Load') }}</div>
+                    <strong id="server_load" class="performance-kpi-value" dir="ltr">--</strong>
+                    <span class="performance-kpi-note">{{ __('Current server load') }}</span>
+                </article>
+                <article class="performance-kpi performance-kpi-memory" role="listitem">
+                    <div class="performance-kpi-label"><span class="performance-kpi-icon"><i class="fas fa-memory" aria-hidden="true"></i></span>{{ __('Memory Usage') }}</div>
+                    <strong id="memory_kpi" class="performance-kpi-value" dir="ltr">--</strong>
+                    <span class="performance-kpi-note">{{ __('Current memory utilization') }}</span>
+                    <div class="performance-kpi-track"><span id="memory_kpi_bar"></span></div>
+                </article>
+                <article class="performance-kpi performance-kpi-database" role="listitem">
+                    <div class="performance-kpi-label"><span class="performance-kpi-icon"><i class="fas fa-database" aria-hidden="true"></i></span>{{ __('Database Size') }}</div>
+                    <strong id="database_kpi" class="performance-kpi-value" dir="ltr">--</strong>
+                    <span class="performance-kpi-note">{{ __('Total database storage') }}</span>
+                </article>
+                <article class="performance-kpi performance-kpi-cache" role="listitem">
+                    <div class="performance-kpi-label"><span class="performance-kpi-icon"><i class="fas fa-bolt" aria-hidden="true"></i></span>{{ __('Cache Hit Rate') }}</div>
+                    <strong id="cache_kpi" class="performance-kpi-value" dir="ltr">--</strong>
+                    <span class="performance-kpi-note">{{ __('Cache efficiency') }}</span>
+                    <div class="performance-kpi-track"><span id="cache_kpi_bar"></span></div>
+                </article>
             </div>
-            <div class="col-xl-3 col-md-6 mb-4">
-                <x-admin.stat-card
-                    :title="__('Database Size')"
-                    :value="'--'"
-                    icon="fa-database"
-                    color="success"
-                    :link="route('performance.metrics')"
-                    :linkText="__('View Details')"
-                />
-            </div>
-            <div class="col-xl-3 col-md-6 mb-4">
-                <x-admin.stat-card
-                    :title="__('Cache Hit Rate')"
-                    :value="'--'"
-                    icon="fa-bolt"
-                    color="info"
-                    :link="route('performance.metrics')"
-                    :linkText="__('View Details')"
-                />
-            </div>
-        </div>
+        </section>
 
-        <div class="row">
+        <div class="row performance-content-grid">
             <!-- Charts Section -->
-            <div class="col-lg-8">
+            <div class="col-lg-8 performance-primary-column">
                 <!-- Memory Usage Chart -->
-                <div class="card card-custom shadow-sm gutter-b">
+                <div class="card card-custom shadow-sm gutter-b performance-panel performance-chart-panel">
                     <div class="card-header border-0 pt-7">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label font-weight-bolder text-dark">{{ __('Memory Usage Over Time') }}</span>
+                            <span class="card-label font-weight-bolder text-dark">{{ __('Memory Utilization') }}</span>
                         </h3>
                         <div class="card-toolbar">
-                            <button class="btn btn-light-primary btn-sm font-weight-bolder" onclick="refreshMetrics()">
+                            <button class="btn btn-light-primary btn-sm font-weight-bolder" onclick="refreshMetrics(this)">
                                 <i class="fas fa-sync-alt mr-2"></i>{{ __('Refresh') }}
                             </button>
                         </div>
                     </div>
-                    <div class="card-body" style="min-height: 380px;">
-                        <div id="memory_chart" class="admin-chart-container" style="height: 350px;"></div>
+                    <div class="card-body performance-chart-body">
+                        <div id="memory_chart" class="admin-chart-container performance-memory-chart"></div>
                     </div>
                 </div>
 
                 <!-- Database Performance -->
-                <div class="card card-custom shadow-sm gutter-b mt-5">
+                <section class="performance-panel performance-database-panel">
                     <div class="card-header border-0 pt-7">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label font-weight-bolder text-dark">{{ __('Database Performance') }}</span>
                         </h3>
                     </div>
-                    <div class="card-body pt-2">
-                        <div class="table-responsive admin-table">
-                            <table class="table table-head-custom table-vertical-center table-borderless">
-                                <thead>
-                                    <tr class="text-left text-muted font-weight-bolder">
-                                        <th class="pl-0">{{ __('Metric') }}</th>
-                                        <th class="text-center">{{ __('Value') }}</th>
-                                        <th class="text-right">{{ __('Status') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="db_metrics_table">
-                                    <tr>
-                                        <td class="pl-0 py-5">
-                                            <span class="text-dark-75 font-weight-bolder">{{ __('Connections') }}</span>
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="text-dark-75 font-weight-bolder" id="db_connections">--</span>
-                                        </td>
-                                        <td class="text-right pr-0">
-                                            <span class="label label-lg label-light-success label-inline font-weight-bold">{{ __('Good') }}</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="pl-0 py-5">
-                                            <span class="text-dark-75 font-weight-bolder">{{ __('Slow Queries') }}</span>
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="text-dark-75 font-weight-bolder" id="slow_queries">--</span>
-                                        </td>
-                                        <td class="text-right pr-0">
-                                            <span class="label label-lg label-light-success label-inline font-weight-bold" id="slow_queries_status">{{ __('Good') }}</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="pl-0 py-5">
-                                            <span class="text-dark-75 font-weight-bolder">{{ __('Tables Count') }}</span>
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="text-dark-75 font-weight-bolder" id="tables_count">--</span>
-                                        </td>
-                                        <td class="text-right pr-0">
-                                            <span class="label label-lg label-light-info label-inline font-weight-bold">{{ __('Normal') }}</span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="pl-0 py-5">
-                                            <span class="text-dark-75 font-weight-bolder">{{ __('Total Size') }}</span>
-                                        </td>
-                                        <td class="text-center">
-                                            <span class="text-dark-75 font-weight-bolder" id="db_size">--</span>
-                                        </td>
-                                        <td class="text-right pr-0">
-                                            <span class="label label-lg label-light-info label-inline font-weight-bold">{{ __('Normal') }}</span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                    <div class="performance-db-kpis" id="db_metrics_table">
+                        <div class="performance-db-kpi">
+                            <span class="performance-db-kpi-label"><i class="fas fa-plug" aria-hidden="true"></i>{{ __('Connections') }}</span>
+                            <strong id="db_connections" dir="ltr">--</strong>
+                            <span class="performance-db-status label label-light-success">{{ __('Good') }}</span>
+                        </div>
+                        <div class="performance-db-kpi">
+                            <span class="performance-db-kpi-label"><i class="fas fa-hourglass-half" aria-hidden="true"></i>{{ __('Slow Queries') }}</span>
+                            <strong id="slow_queries" dir="ltr">--</strong>
+                            <span class="performance-db-status label label-light-success" id="slow_queries_status">{{ __('Good') }}</span>
+                        </div>
+                        <div class="performance-db-kpi">
+                            <span class="performance-db-kpi-label"><i class="fas fa-table" aria-hidden="true"></i>{{ __('Tables Count') }}</span>
+                            <strong id="tables_count" dir="ltr">--</strong>
+                            <span class="performance-db-status label label-light-info">{{ __('Normal') }}</span>
+                        </div>
+                        <div class="performance-db-kpi">
+                            <span class="performance-db-kpi-label"><i class="fas fa-database" aria-hidden="true"></i>{{ __('Total Size') }}</span>
+                            <strong id="db_size" dir="ltr">--</strong>
+                            <span class="performance-db-status label label-light-info">{{ __('Normal') }}</span>
                         </div>
                     </div>
-                </div>
+                </section>
             </div>
 
             <!-- Side Panels -->
-            <div class="col-lg-4">
+            <div class="col-lg-4 performance-side-column">
                 <!-- System Health -->
-                <div class="card card-custom shadow-sm gutter-b">
+                <div class="card card-custom shadow-sm gutter-b performance-panel performance-health-panel">
                     <div class="card-header border-0 pt-7">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label font-weight-bolder text-dark">{{ __('System Health') }}</span>
                         </h3>
                     </div>
                     <div class="card-body pt-5">
-                        <div class="mb-4">
+                        <div class="performance-health-metric mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-dark-75 font-weight-bolder">{{ __('Disk Usage') }}</span>
                                 <span class="text-dark-75 font-weight-bolder" id="disk_usage">--</span>
                             </div>
-                            <div class="progress" style="height: 8px;">
+                            <div class="progress performance-progress">
                                 <div class="progress-bar bg-primary" id="disk_progress" style="width: 0%"></div>
                             </div>
                         </div>
-                        <div class="mb-4">
+                        <div class="performance-health-metric mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-dark-75 font-weight-bolder">{{ __('Memory Usage') }}</span>
                                 <span class="text-dark-75 font-weight-bolder" id="memory_usage">--</span>
                             </div>
-                            <div class="progress" style="height: 8px;">
+                            <div class="progress performance-progress">
                                 <div class="progress-bar bg-warning" id="memory_progress" style="width: 0%"></div>
                             </div>
                         </div>
-                        <div class="mb-4">
+                        <div class="performance-health-metric mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-dark-75 font-weight-bolder">{{ __('Cache Hit Rate') }}</span>
                                 <span class="text-dark-75 font-weight-bolder" id="cache_hit_rate">--</span>
                             </div>
-                            <div class="progress" style="height: 8px;">
+                            <div class="progress performance-progress">
                                 <div class="progress-bar bg-success" id="cache_progress" style="width: 0%"></div>
                             </div>
                         </div>
@@ -205,14 +158,14 @@
                 </div>
 
                 <!-- Quick Actions -->
-                <div class="card card-custom shadow-sm gutter-b mt-5">
+                <div class="card card-custom shadow-sm gutter-b mt-5 performance-panel performance-actions-panel">
                     <div class="card-header border-0 pt-7">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label font-weight-bolder text-dark">{{ __('Quick Actions') }}</span>
                         </h3>
                     </div>
                     <div class="card-body pt-5">
-                        <div class="row">
+                        <div class="row performance-actions-grid">
                             <div class="col-6 mb-4">
                                 <button onclick="clearCache()" class="admin-quick-action-card w-100 border-0 bg-transparent">
                                     <i class="fa fa-broom text-info"></i>
@@ -230,14 +183,14 @@
                 </div>
 
                 <!-- Alerts -->
-                <div class="card card-custom shadow-sm gutter-b mt-5">
+                <div class="card card-custom shadow-sm gutter-b mt-5 performance-panel performance-alerts-panel">
                     <div class="card-header border-0 pt-7">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label font-weight-bolder text-dark">{{ __('System Alerts') }}</span>
                         </h3>
                     </div>
                     <div class="card-body pt-5" id="alerts_container">
-                        <div class="text-center text-muted py-5">
+                        <div class="performance-empty-state text-center text-muted py-5">
                             <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
                             <p>{{ __('No alerts') }}</p>
                         </div>
@@ -252,13 +205,17 @@
 @section('scripts')
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.45.1/dist/apexcharts.min.js"></script>
     <script>
+        let memoryChartInstance = null;
+
         $(document).ready(function() {
             loadMetrics();
         });
 
         function loadMetrics() {
+            setMetricsConnectionState('loading');
             $.get('{{ route("performance.metrics") }}')
                 .done(function(data) {
+                    setMetricsConnectionState('live');
                     updateSystemStats(data);
                     updateDatabaseStats(data.database);
                     updateMemoryChart(data.memory);
@@ -266,13 +223,39 @@
                     updateAlerts(data.alerts);
                 })
                 .fail(function() {
+                    setMetricsConnectionState('error');
                     console.error('Failed to load performance metrics');
                 });
         }
 
+        function setMetricsConnectionState(state) {
+            const $state = $('#performance_connection_state');
+            const labels = {
+                loading: '{{ __("Loading metrics") }}',
+                live: '{{ __("Live") }}',
+                error: '{{ __("Metrics unavailable") }}'
+            };
+            $state.removeClass('is-loading is-live is-error').addClass('is-' + state);
+            $state.find('.performance-state-label').text(labels[state]);
+        }
+
         function updateSystemStats(data) {
-            if (data.system) {
-                // Update stat cards would be done here
+            const load = Number(data.system?.server_load);
+            if (Number.isFinite(load)) $('#server_load').text(load.toFixed(2));
+
+            const memoryPercent = Number(data.memory?.usage_percentage);
+            if (Number.isFinite(memoryPercent)) {
+                $('#memory_kpi').text(memoryPercent.toFixed(1) + '%');
+                $('#memory_kpi_bar').css('width', Math.max(0, Math.min(100, memoryPercent)) + '%');
+            }
+
+            const databaseSize = Number(data.database?.total_size);
+            if (Number.isFinite(databaseSize)) $('#database_kpi').text(formatBytes(databaseSize));
+
+            const cacheRate = Number(data.cache?.hit_rate);
+            if (Number.isFinite(cacheRate)) {
+                $('#cache_kpi').text(cacheRate.toFixed(1) + '%');
+                $('#cache_kpi_bar').css('width', Math.max(0, Math.min(100, cacheRate)) + '%');
             }
         }
 
@@ -282,9 +265,9 @@
                 return;
             }
 
-            $('#db_connections').text(db.connections || '--');
-            $('#slow_queries').text(db.slow_queries || '--');
-            $('#tables_count').text(db.tables_count || '--');
+            $('#db_connections').text(db.connections ?? '--');
+            $('#slow_queries').text(db.slow_queries ?? '--');
+            $('#tables_count').text(db.tables_count ?? '--');
             $('#db_size').text(formatBytes(db.total_size || 0));
 
             // Update slow queries status
@@ -299,47 +282,54 @@
         function updateMemoryChart(memory) {
             if (!memory) return;
 
-            const memoryPercent = memory.usage_percentage || 0;
-            const peakPercent = memory.peak_usage ? (memory.peak_usage / memory.limit * 100) : 0;
+            const memoryPercent = Math.max(0, Math.min(100, Number(memory.usage_percentage) || 0));
+            const memoryLimit = Number(memory.limit);
+            const peakUsage = Number(memory.peak_usage);
+            const hasFiniteLimit = Number.isFinite(memoryLimit) && memoryLimit > 0;
+            const hasPeakPercentage = hasFiniteLimit && Number.isFinite(peakUsage) && peakUsage >= 0;
+            const peakPercent = hasPeakPercentage
+                ? Math.max(0, Math.min(100, peakUsage / memoryLimit * 100))
+                : null;
 
             const options = {
                 chart: {
-                    type: 'area',
-                    height: 350,
+                    type: 'radialBar',
+                    height: 340,
                     fontFamily: 'Cairo, sans-serif',
-                    toolbar: { show: false }
+                    toolbar: { show: false },
+                    sparkline: { enabled: false }
                 },
-                series: [{
-                    name: '{{ __("Current Usage") }}',
-                    data: [memoryPercent]
-                }, {
-                    name: '{{ __("Peak Usage") }}',
-                    data: [peakPercent]
-                }],
-                xaxis: {
-                    categories: ['{{ __("Now") }}']
-                },
-                colors: ['#FFA800', '#F64E60'],
-                fill: {
-                    type: 'gradient',
-                    gradient: {
-                        shadeIntensity: 1,
-                        opacityFrom: 0.7,
-                        opacityTo: 0.9,
-                        stops: [0, 90, 100]
+                series: hasPeakPercentage ? [memoryPercent, peakPercent] : [memoryPercent],
+                labels: hasPeakPercentage
+                    ? ['{{ __("Current Usage") }}', '{{ __("Peak Usage") }}']
+                    : ['{{ __("Current Usage") }}'],
+                colors: hasPeakPercentage ? ['#1f6fd1', '#13a89e'] : ['#1f6fd1'],
+                plotOptions: {
+                    radialBar: {
+                        hollow: { size: '42%' },
+                        track: { background: 'var(--ui-surface-2, #eef2f7)', strokeWidth: '100%' },
+                        dataLabels: {
+                            name: { fontSize: '13px', fontWeight: 600, offsetY: 24 },
+                            value: { fontSize: '22px', fontWeight: 800, offsetY: -12, formatter: val => val.toFixed(1) + '%' },
+                            total: {
+                                show: true,
+                                label: '{{ __("Current Usage") }}',
+                                formatter: () => memoryPercent.toFixed(1) + '%'
+                            }
+                        }
                     }
                 },
-                dataLabels: { enabled: false },
-                stroke: { curve: 'smooth' },
-                yaxis: {
-                    labels: {
-                        formatter: function (val) { return val + '%'; }
-                    }
-                }
+                stroke: { lineCap: 'round' },
+                legend: { show: true, position: 'bottom', fontSize: '12px', markers: { width: 8, height: 8, radius: 8 } },
+                responsive: [
+                    { breakpoint: 768, options: { chart: { height: 290 }, legend: { position: 'bottom' } } },
+                    { breakpoint: 480, options: { chart: { height: 260 }, plotOptions: { radialBar: { hollow: { size: '38%' } } } } }
+                ]
             };
 
-            const chart = new ApexCharts(document.getElementById('memory_chart'), options);
-            chart.render();
+            if (memoryChartInstance) memoryChartInstance.destroy();
+            memoryChartInstance = new ApexCharts(document.getElementById('memory_chart'), options);
+            memoryChartInstance.render();
         }
 
         function updateSystemHealth(data) {
@@ -394,8 +384,12 @@
             container.html(alertsHtml);
         }
 
-        function refreshMetrics() {
-            const btn = event.target;
+        function refreshMetrics(btn) {
+            btn = btn || document.querySelector('.performance-dashboard .performance-chart-panel .card-toolbar button');
+            if (!btn) {
+                loadMetrics();
+                return;
+            }
             const originalHtml = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>{{ __('Loading...') }}';
             btn.disabled = true;

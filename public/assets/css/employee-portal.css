@@ -2,6 +2,107 @@
    Employee Portal Styles — أنماط بوابة الموظف (تتكامل مع admin-dashboard)
    ========================================================================== */
 
+.portal-dashboard {
+    --portal-primary: #0a7bbd;
+    --portal-sky: #00a0e0;
+    --portal-gold: #d9a441;
+    --portal-text: #10283c;
+    --portal-muted: #546b7e;
+    --portal-line: #dde7ee;
+    --portal-surface: #fff;
+    --portal-soft: #f3f7fa;
+}
+
+.portal-dashboard > .portal-section-heading {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin: 1.5rem 0 1rem;
+}
+
+.portal-section-heading .portal-section-icon {
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 42px;
+    border-radius: 13px;
+    color: var(--portal-primary);
+    background: color-mix(in srgb, var(--portal-primary) 11%, var(--portal-surface));
+}
+
+.portal-section-heading .portal-section-icon.is-gold {
+    color: #8a5a12;
+    background: color-mix(in srgb, var(--portal-gold) 18%, var(--portal-surface));
+}
+
+.portal-section-heading h2 {
+    margin: 0;
+    color: var(--portal-text);
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.portal-section-heading p {
+    margin: .2rem 0 0;
+    color: var(--portal-muted);
+    font-size: .8rem;
+}
+
+.portal-dashboard .card-custom {
+    overflow: hidden;
+    border: 1px solid var(--portal-line) !important;
+    border-radius: 16px !important;
+    background: var(--portal-surface);
+    box-shadow: 0 4px 16px rgba(16, 40, 60, .045);
+}
+
+.portal-dashboard .card-custom > .card-header {
+    min-height: 60px;
+    background: transparent;
+}
+
+.portal-dashboard .card-custom > .card-header .card-label,
+.portal-dashboard .card-custom > .card-header .card-title {
+    color: var(--portal-text);
+}
+
+.portal-hero-card {
+    background:
+        radial-gradient(circle at 100% 0, rgba(0,160,224,.08), transparent 15rem),
+        var(--portal-surface) !important;
+}
+
+.portal-hero-card::before {
+    height: 4px;
+    background: linear-gradient(90deg, var(--portal-gold), var(--portal-sky), var(--portal-primary));
+}
+
+.portal-hero-card .card-body { padding: clamp(1.2rem, 3vw, 2rem) !important; }
+
+.portal-employee-name {
+    color: var(--portal-text);
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    line-height: 1.45;
+}
+
+.portal-employee-job { color: var(--portal-muted); font-size: 1rem; }
+
+.portal-employee-meta {
+    padding: .9rem 1rem;
+    border: 1px solid var(--portal-line);
+    border-radius: 13px;
+    background: var(--portal-soft);
+}
+
+.portal-hero-card .card-footer {
+    padding: .9rem 1.5rem;
+    gap: .75rem !important;
+    border-top: 1px solid var(--portal-line);
+    background: color-mix(in srgb, var(--portal-soft) 72%, var(--portal-surface));
+}
+
 .portal-hero-card {
     position: relative;
     overflow: hidden;
@@ -27,15 +128,15 @@
     gap: 0.65rem;
     padding: 0.85rem 1.1rem;
     border-radius: 14px;
-    border: 1px solid #ebedf3;
-    background: #fff;
+    border: 1px solid var(--portal-line);
+    background: var(--portal-surface);
     font-weight: 800;
-    color: #3F4254;
+    color: var(--portal-text);
     transition: all 0.25s ease;
 }
 
 .portal-quick-link:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     border-color: var(--module-accent, #4E73DF);
     background: var(--module-accent-soft, rgba(78, 115, 223, 0.08));
     color: var(--module-accent, #4E73DF);
@@ -68,6 +169,27 @@
     transition: background 0.2s ease;
 }
 
+.portal-table thead th {
+    padding-bottom: .75rem !important;
+    color: var(--portal-muted);
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+.portal-table tbody tr:hover { background: color-mix(in srgb, var(--portal-primary) 5%, transparent); }
+.portal-table tbody td { border-top: 1px solid var(--portal-line) !important; }
+
+.portal-dashboard .admin-stat-card {
+    border-radius: 15px !important;
+    box-shadow: 0 4px 14px rgba(16, 40, 60, .045) !important;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.portal-dashboard .admin-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(16, 40, 60, .10) !important;
+}
+
 .portal-request-form .form-control {
     border-radius: 12px;
 }
@@ -85,19 +207,78 @@
     font-family: 'Cairo', sans-serif;
 }
 
-body.app-theme-dark .portal-quick-link,
-body.dashboard-dark .portal-quick-link {
-    background: #20253e;
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #e9edf5;
+body.app-theme-dark #kt_content .portal-dashboard,
+body.dashboard-dark #kt_content .portal-dashboard {
+    --portal-primary: #38b6f0;
+    --portal-sky: #38b6f0;
+    --portal-gold: #e6b85c;
+    --portal-text: #eaf3fa;
+    --portal-muted: #9fb6c9;
+    --portal-line: #1f3650;
+    --portal-surface: #112338;
+    --portal-soft: #0e1f33;
 }
 
-body.app-theme-dark .portal-quick-link:hover,
-body.dashboard-dark .portal-quick-link:hover {
-    background: rgba(78, 115, 223, 0.15);
+body.app-theme-dark #kt_content .portal-dashboard .card-custom,
+body.dashboard-dark #kt_content .portal-dashboard .card-custom {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .16);
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .portal-hero-card,
+body.dashboard-dark #kt_content .portal-dashboard .portal-hero-card {
+    background:
+        radial-gradient(circle at 100% 0, rgba(56,182,240,.10), transparent 15rem),
+        var(--portal-surface) !important;
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .portal-employee-meta,
+body.dashboard-dark #kt_content .portal-dashboard .portal-employee-meta {
+    background: #0e1f33;
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .card-footer,
+body.dashboard-dark #kt_content .portal-dashboard .card-footer {
+    border-color: var(--portal-line);
+    background: #0e1f33;
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .text-dark,
+body.app-theme-dark #kt_content .portal-dashboard .text-dark-75,
+body.dashboard-dark #kt_content .portal-dashboard .text-dark,
+body.dashboard-dark #kt_content .portal-dashboard .text-dark-75 {
+    color: var(--portal-text) !important;
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .text-muted,
+body.dashboard-dark #kt_content .portal-dashboard .text-muted {
+    color: var(--portal-muted) !important;
+}
+
+body.app-theme-dark #kt_content .portal-dashboard .portal-quick-link,
+body.dashboard-dark #kt_content .portal-dashboard .portal-quick-link {
+    background: var(--portal-surface);
+    border-color: var(--portal-line);
+    color: var(--portal-text);
+}
+
+body.app-theme-dark #kt_content .portal-quick-link:hover,
+body.dashboard-dark #kt_content .portal-quick-link:hover {
+    background: rgba(56, 182, 240, .10);
+}
+
+body.app-theme-dark #kt_content .portal-table tbody tr:hover,
+body.dashboard-dark #kt_content .portal-table tbody tr:hover {
+    background: rgba(56, 182, 240, .07);
+}
+
+body.app-theme-dark #kt_content .portal-section-heading .portal-section-icon.is-gold,
+body.dashboard-dark #kt_content .portal-section-heading .portal-section-icon.is-gold {
+    color: #e6b85c;
 }
 
 @media (max-width: 768px) {
+    .portal-dashboard > .portal-section-heading { margin-top: 1.2rem; }
+    .portal-dashboard .portal-hero-card .card-footer { padding: .85rem 1rem; }
     .portal-quick-link {
         padding: 0.75rem 0.9rem;
     }

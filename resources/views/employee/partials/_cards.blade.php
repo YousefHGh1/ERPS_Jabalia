@@ -40,6 +40,12 @@
                             {{ $employee->EmployeeJobInfo?->current_job ?? '---' }}
                         </span>
                     </div>
+                    <div class="mt-3">
+                        <span class="text-muted font-weight-bold mr-1">حالة الحياة:</span>
+                        <span class="label label-inline {{ $employee->is_deceased ? 'label-light-danger' : ($employee->is_deceased === false ? 'label-light-success' : 'label-light-secondary') }}">
+                            {{ $employee->life_status ?: ($employee->is_deceased === true ? 'متوفى' : ($employee->is_deceased === false ? 'على قيد الحياة' : 'غير متوفرة')) }}
+                        </span>
+                    </div>
                 </div>
 
                 <div class="card-footer d-flex justify-content-between align-items-center border-0 pt-0">

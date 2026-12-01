@@ -15,6 +15,7 @@
 @endsection
 
 @section('css')
+<link rel="stylesheet" href="{{ asset('css/employee-profile.css') }}?v={{ @filemtime(public_path('css/employee-profile.css')) }}">
 <style>
     /* Fix modal shaking/jittering issue */
     .modal.fade .modal-dialog {
@@ -38,7 +39,7 @@
 @endsection
 
 @section('content')
-<div class=" container ">
+<div class="container employee-profile-page" dir="rtl">
     <!--begin::Advance Table Widget 3-->
     <div class="row mb-5">
         <div class="col-md-12">
@@ -46,29 +47,32 @@
                 <!--begin::Body-->
                 <div class="card-body">
                     <!--begin::User-->
-                    <div class="d-flex align-items-center position-relative">
-                        <div class="symbol symbol-60 symbol-xxl-100 mr-5 align-self-start align-self-xxl-center">
+                    <div class="employee-profile-hero">
+                        <div class="employee-profile-avatar">
                             <div class="symbol-label"
                                 style="background-image:url('{{ asset('assets/bg/user.png') }}');border-radius:50%">
                             </div>
-                            <i class="symbol-badge bg-success"></i>
+                            <i class="symbol-badge {{ $employee->is_deceased === true ? 'bg-danger' : ($employee->is_deceased === false ? 'bg-success' : 'bg-secondary') }}"></i>
                         </div>
 
 
-                        <div>
-                            <a href="#" class="font-weight-bolder font-size-h5 text-dark-75 text-hover-primary">
+                        <div class="employee-profile-identity">
+                            <a href="#" class="employee-profile-name">
                                 {{ $employee->name }}
                             </a>
-                            <div class="text-muted">
-                                {{ $employee->job->name }}
-                                <br>
-                                {{ $employee->czn_id }}
+                            <div class="employee-profile-subtitle">{{ $employee->job->name ?? 'المسمى الوظيفي غير محدد' }}</div>
+                            <div class="employee-profile-badges">
+                                <span class="employee-profile-id"><i class="fas fa-id-card"></i> {{ $employee->czn_id }}</span>
+                                <span class="label label-inline {{ $employee->is_deceased === true ? 'label-light-danger' : ($employee->is_deceased === false ? 'label-light-success' : 'label-light-secondary') }}">
+                                    {{ $employee->life_status ?: ($employee->is_deceased === true ? 'متوفى' : ($employee->is_deceased === false ? 'على قيد الحياة' : 'حالة الحياة غير متوفرة')) }}
+                                </span>
                             </div>
                         </div>
 
 
-                        @if (Auth::user()->can('update employees') || Auth::user()->employee->id == $employee->id)
-                        <a class="btn btn-info font-weight-bolder font-size-sm position-absolute" style="top:0; right: 560px;"
+                        @if (Auth::user()->can('update employees') || (Auth::user()->employee && Auth::user()->employee->id == $employee->id))
+                        <div class="employee-profile-actions">
+                        <a class="btn btn-info font-weight-bolder font-size-sm"
                             data-toggle="modal" data-target="#editBasicDataModal">
                             <span class="svg-icon svg-icon-md svg-icon-white">
                                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -89,13 +93,13 @@
                             </span>
                             {{ __('تعديل البيانات الأساسية') }}
                         </a>
-                        <a class="btn btn-danger font-weight-bolder font-size-sm position-absolute" style="top:0; right: 735px;"
+                        <a class="btn btn-light-danger font-weight-bolder font-size-sm"
                             href="{{ route('employees.index') }}">
                     
                             {{ __('Back to list') }}
                         </a>
              
-                        <a class="btn btn-success font-weight-bolder font-size-sm position-absolute top-0 right-0"
+                        <a class="btn btn-success font-weight-bolder font-size-sm"
                             data-toggle="modal" data-target="#createModalChangePassword">
                             <span class="svg-icon svg-icon-md svg-icon-white">
                                 <!--begin::Svg Icon | path:/metronic/theme/html/demo1/dist/assets/media/svg/icons/Communication/Add-employee.svg--><svg
@@ -191,6 +195,7 @@
                                 </div>
 
                             </div>
+                        </div>
                         </div>
                         @endif
 
@@ -354,38 +359,34 @@
                     <!--end::User-->
 
                     <!--begin::Contact-->
-                    <div class="py-9">
+                    <div class="employee-profile-details">
                         <div class="row">
                             <div class="col-md-6">
-                                <div class="d-flex align-items-center mb-2">
-                                    <span class="font-weight-bold mr-2 d-inline block"
-                                        style="width: 20%">{{ __('Email') }}</span>
-                                    <a href="#" class="text-muted text-hover-primary">{{ $employee->email }}</a>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="far fa-envelope"></i>{{ __('Email') }}</span>
+                                    <a href="mailto:{{ $employee->email }}" class="employee-detail-value">{{ $employee->email ?: 'غير مسجل' }}</a>
                                 </div>
-                                <div class="d-flex align-items-center mb-2">
-                                    <span class="font-weight-bold mr-2" style="width: 20%">{{ __('mobile') }}</span>
-                                    <span class="text-muted">{{ $employee->mobile }}</span>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="fas fa-phone"></i>{{ __('mobile') }}</span>
+                                    <span class="employee-detail-value">{{ $employee->mobile ?: 'غير مسجل' }}</span>
                                 </div>
-                                <div class="d-flex align-items-center">
-                                    <span class="font-weight-bold mr-2" style="width: 20%">{{ __('address') }}</span>
-                                    <span class="text-muted">{{ $employee->address }}</span>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="fas fa-location-dot"></i>{{ __('address') }}</span>
+                                    <span class="employee-detail-value">{{ $employee->address ?: 'غير مسجل' }}</span>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="d-flex align-items-center mb-2">
-                                    <span class="font-weight-bold mr-2 d-inline block"
-                                        style="width: 20%">{{ __('birthdate') }}</span>
-                                    <a href="#"
-                                        class="text-muted text-hover-primary">{{ $employee->birthdate }}</a>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="far fa-calendar"></i>{{ __('birthdate') }}</span>
+                                    <span class="employee-detail-value">{{ $employee->birthdate ?: 'غير مسجل' }}</span>
                                 </div>
-                                <div class="d-flex align-items-center mb-2">
-                                    <span class="font-weight-bold mr-2"
-                                        style="width: 20%">{{ __('birthplace') }}</span>
-                                    <span class="text-muted">{{ $employee->birthplace }}</span>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="fas fa-map-marker-alt"></i>{{ __('birthplace') }}</span>
+                                    <span class="employee-detail-value">{{ $employee->birthplace ?: 'غير مسجل' }}</span>
                                 </div>
-                                <div class="d-flex align-items-center">
-                                    <span class="font-weight-bold mr-2" style="width: 20%">{{ __('salary') }}</span>
-                                    <span class="text-muted">{{ $employee->salary }}</span>
+                                <div class="employee-detail-item">
+                                    <span class="employee-detail-label"><i class="fas fa-wallet"></i>{{ __('salary') }}</span>
+                                    <span class="employee-detail-value">{{ $employee->salary !== null ? number_format((float) $employee->salary, 2) : 'غير مسجل' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -1836,6 +1837,8 @@
                                     <th style="min-width: 100px">{{ __('gender') }}</th>
                                     <th style="min-width: 120px">{{ __('birth') }}</th>
                                     <th style="min-width: 120px">{{ __('relation') }}</th>
+                                    <th style="min-width: 140px">الحالة الاجتماعية</th>
+                                    <th style="min-width: 140px">حالة الحياة</th>
                                     <th style="min-width: 120px">{{ __('status') }}</th>
                                     <th style="min-width: 120px">{{ __('attachment') }}</th>
                                     <th style="min-width: 120px">{{ __('action') }}</th>
@@ -1849,6 +1852,16 @@
                                     <td class="pl-0 py-8">{{ __($dependents->gender) }}</td>
                                     <td class="pl-0 py-8">{{ $dependents->birth }}</td>
                                     <td class="pl-0 py-8">{{ $dependents->relation }}</td>
+                                    <td class="pl-0 py-8">{{ $dependents->social_status ?: '—' }}</td>
+                                    <td class="pl-0 py-8">
+                                        @if($dependents->is_deceased === true)
+                                            <span class="label label-light-danger label-inline font-weight-bold">{{ $dependents->life_status ?: 'متوفى' }}</span>
+                                        @elseif($dependents->is_deceased === false)
+                                            <span class="label label-light-success label-inline font-weight-bold">{{ $dependents->life_status ?: 'على قيد الحياة' }}</span>
+                                        @else
+                                            {{ $dependents->life_status ?: '—' }}
+                                        @endif
+                                    </td>
                                     <td class="pl-0 py-8">{{ __($dependents->status) }}</td>
                                     <td class="pl-0 py-8">
                                         @if ($dependents->attachment != null)

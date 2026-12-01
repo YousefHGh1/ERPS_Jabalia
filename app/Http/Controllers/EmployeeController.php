@@ -49,7 +49,7 @@ class EmployeeController extends Controller
 
         $this->middleware('permission:index employees', ['only' => ['index']]);
         $this->middleware('permission:store employees', ['only' => ['store', 'importEmployee']]);
-        $this->middleware('permission:update employees', ['only' => ['update']]);
+        $this->middleware('permission:update employees', ['only' => ['update', 'syncCitizenDataChunk']]);
         $this->middleware('permission:delete employees', ['only' => ['destroy']]);
     }
 
@@ -108,6 +108,54 @@ class EmployeeController extends Controller
         $jobs        = $this->cacheService->getJobs();
 
         return view('employee.index', compact('employees', 'departments', 'sections', 'branches', 'jobs'));
+    }
+
+    /** Sync citizen life status and dependent data in short, resumable web requests. */
+    public function syncCitizenDataChunk(Request $request)
+    {
+        $offset = max(0, (int) $request->input('offset', 0));
+        $query = Employee::query()
+            ->visibleTo($request->user())
+            ->whereNotNull('czn_id')
+            ->where('czn_id', '!=', '')
+            ->orderBy('id');
+
+        $total = (clone $query)->count();
+        $employees = $query->skip($offset)->take(3)->get();
+        $summary = [
+            'employees_updated' => 0,
+            'dependents_created' => 0,
+            'dependents_updated' => 0,
+            'errors' => 0,
+        ];
+        $syncController = app(EmployeeJobInfoController::class);
+
+        foreach ($employees as $employee) {
+            try {
+                $result = $syncController->createDependentsIfMissing($employee);
+                $summary['employees_updated'] += (int) $result['employee_status_updated'];
+                $summary['dependents_created'] += $result['dependents_created'];
+                $summary['dependents_updated'] += $result['dependents_updated'];
+                $summary['errors'] += $result['errors'];
+            } catch (\Throwable $e) {
+                $summary['errors']++;
+                \Illuminate\Support\Facades\Log::warning('Employee citizen-data sync failed', [
+                    'employee_id' => $employee->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $nextOffset = $offset + $employees->count();
+
+        return response()->json([
+            'success' => true,
+            'total' => $total,
+            'processed' => min($nextOffset, $total),
+            'next_offset' => $nextOffset,
+            'done' => $employees->isEmpty() || $nextOffset >= $total,
+            'summary' => $summary,
+        ]);
     }
 
     public function export(Request $request)
@@ -318,6 +366,10 @@ class EmployeeController extends Controller
         }
 
         $employee = $this->createEmployeeAction->execute($validatedData, $relativesData);
+
+        // Fetch the employee's and relatives' life-status descriptions from
+        // each citizen's basic profile so the new records are display-ready.
+        app(\App\Http\Controllers\EmployeeJobInfoController::class)->createDependentsIfMissing($employee);
 
         // Dispatch event for logging
         event(new \App\Events\EmployeeCreated($employee));

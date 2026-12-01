@@ -22,7 +22,7 @@
             ></x-page-header>
         <div class="card card-custom shadow-sm border-0">
             <div class="card-body">
-                <form method="get" class="form">
+                <form method="get" action="{{ route('historical-files.index') }}" class="form" data-live-filter data-live-target="#historical-files-results">
                     <div class="row align-items-end">
                         <div class="col-md-2">
                             <label>المصدر</label>
@@ -84,6 +84,7 @@
                     </div>
                 </form>
 
+                <div id="historical-files-results">
                 <div class="table-responsive mt-8">
                     <table class="table table-head-custom table-borderless">
                         <thead>
@@ -131,7 +132,9 @@
                             {!! $results->withQueryString()->links('pagination::bootstrap-5') !!}
 
                 </div>
+                </div>
             </div>
         </div>
     </div>
 @endsection
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush

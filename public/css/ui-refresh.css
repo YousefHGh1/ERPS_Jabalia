@@ -1,0 +1,864 @@
+/* ==========================================================================
+   ui-refresh.css — طبقة تحسين التصميم الموحّدة
+   --------------------------------------------------------------------------
+   تُحمَّل آخر ملف أنماط (بعد employee-portal.css وقبل @yield('css')).
+   لا تغيّر أي بنية أو أبعاد للتخطيط (sidebar/topbar/mini/...) — ألوان وتباعد
+   وطباعة وحالات تفاعل فقط، لذلك يمكن حذف الملف للرجوع للتصميم السابق.
+
+   المبادئ:
+   1) هدوء: إزالة الشرائط المتدرجة المتكررة؛ الهوية تتركّز في السايدبار.
+   2) وضوح: تباين أعلى، خط عربي أكبر، بلا letter-spacing (يكسر وصل الحروف).
+   3) اتساق: سلّم واحد للأنصاف (بطاقة 14 / عنصر تحكم 10 / شارة كبسولة).
+   4) وصولية: حلقة تركيز ظاهرة، أهداف لمس 44px، احترام تقليل الحركة.
+   5) ليلي حقيقي: طبقات سطوح بدل قلب الألوان.
+   ========================================================================== */
+
+/* ---------- 1) الرموز (Tokens) ---------- */
+:root {
+    --ui-primary: #1f6fd1;
+    --ui-primary-hover: #195cb0;
+    --ui-primary-soft: rgba(31, 111, 209, 0.10);
+    --ui-teal: #0b8f89;
+    --ui-gold: #ffa800;
+    --ui-danger: #d92f45;
+
+    --ui-bg: #f3f5f9;
+    --ui-surface: #ffffff;
+    --ui-surface-2: #f6f8fb;
+    --ui-hover: #f2f6fc;
+    --ui-line: #e6eaf1;
+    --ui-line-strong: #d3d9e4;
+    --ui-text: #1c2236;
+    --ui-text-2: #3b455c;
+    --ui-muted: #5f6b80;
+
+    --ui-radius-card: 14px;
+    --ui-radius-ctl: 10px;
+    --ui-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --ui-shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+    --ui-ring: 0 0 0 3px rgba(31, 111, 209, 0.28);
+    --ui-font: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+
+    /* ربط المتغيرات القديمة بالجديدة كي تتبعها الملفات السابقة */
+    --shell-bg: var(--ui-bg);
+    --shell-muted: var(--ui-muted);
+    --shell-border: var(--ui-line);
+    --shell-shadow: var(--ui-shadow-card);
+    --aside-muted: rgba(255, 255, 255, 0.64);
+}
+
+body.app-theme-dark,
+body.dashboard-dark {
+    --ui-primary: #5aa9ff;
+    --ui-primary-hover: #7bbcff;
+    --ui-primary-soft: rgba(90, 169, 255, 0.14);
+    --ui-teal: #3fd6cd;
+    --ui-danger: #ff6b7d;
+
+    --ui-bg: #0d111d;
+    --ui-surface: #151b2c;
+    --ui-surface-2: #1b2237;
+    --ui-hover: #1e2640;
+    --ui-line: rgba(255, 255, 255, 0.08);
+    --ui-line-strong: rgba(255, 255, 255, 0.16);
+    --ui-text: #e8ecf4;
+    --ui-text-2: #cdd4e2;
+    --ui-muted: #9ba6bd;
+
+    --ui-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --ui-shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.55);
+    --ui-ring: 0 0 0 3px rgba(90, 169, 255, 0.38);
+
+    --shell-bg: var(--ui-bg);
+    --shell-muted: var(--ui-muted);
+    --shell-border: var(--ui-line);
+    --shell-shadow: var(--ui-shadow-card);
+}
+
+/* ---------- 2) الأساس والطباعة ---------- */
+html { -webkit-text-size-adjust: 100%; }
+
+body,
+body #kt_content,
+body #kt_aside,
+body #kt_header {
+    font-family: var(--ui-font);
+}
+
+body {
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* letter-spacing يفكّك اتصال الحروف العربية */
+body .view-module-chip,
+body #kt_content .table thead th,
+body #kt_content .datatable-head,
+body #kt_content .dataTable thead th,
+body #kt_aside .menu-section .menu-text,
+body .app-header-brand .brand-title {
+    letter-spacing: 0 !important;
+}
+
+body #kt_content .table td,
+body #kt_content .table th,
+body #kt_content .dataTable td,
+body .admin-stat-card h2 {
+    font-variant-numeric: tabular-nums;
+}
+
+body #kt_content h1, body #kt_content h2, body #kt_content h3,
+body #kt_content h4, body #kt_content h5, body #kt_content h6 {
+    line-height: 1.4;
+    color: var(--ui-text);
+}
+
+body.app-theme-dark #kt_content,
+body.dashboard-dark #kt_content { color: var(--ui-text-2); }
+
+/* روابط المحتوى */
+body #kt_content a:not(.btn):not(.nav-link):not(.menu-link):not(.dropdown-item):not(.page-link):not([class*="bg-"]):not([class*="text-"]) {
+    color: var(--ui-primary);
+}
+
+/* ---------- 3) التركيز (Keyboard focus) ---------- */
+body :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus { outline: none; }
+
+body :where(a, button, [role="button"], summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+body #kt_aside :where(a, button, [role="button"]):focus-visible {
+    outline-color: #9fd0ff;
+    outline-offset: -2px;
+}
+
+body :where(.form-control, .custom-select, .form-select, .select2-selection):focus-visible,
+body .select2-container--focus .select2-selection {
+    outline: none;
+}
+
+/* رابط تخطّي (يُضاف في master.blade.php) */
+.ui-skip-link {
+    position: fixed;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: 2000;
+    padding: 0.55rem 1rem;
+    border-radius: var(--ui-radius-ctl);
+    background: var(--ui-primary);
+    color: #fff;
+    font-weight: 700;
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+.ui-skip-link:focus { transform: none; color: #fff; }
+
+/* ---------- 4) الإطار: الخلفية والهيدر ---------- */
+body.header-fixed {
+    background: var(--ui-bg) !important;
+    color: var(--ui-text);
+}
+
+body #kt_header.header,
+body #kt_header_mobile.header-mobile {
+    background: color-mix(in srgb, var(--ui-surface) 92%, transparent) !important;
+    border-bottom: 1px solid var(--ui-line) !important;
+    box-shadow: none !important;
+}
+
+/* إزالة الشريط الملوّن العلوي — الهوية في السايدبار */
+body #kt_header.header::before,
+body #kt_header_mobile::before { display: none !important; }
+
+body .app-header-brand .brand-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ui-text) !important;
+}
+
+body .header .topbar .btn.btn-icon.btn-clean,
+body .app-theme-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--ui-radius-ctl);
+    background: transparent !important;
+    border: 1px solid var(--ui-line) !important;
+    color: var(--ui-text-2);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+body .header .topbar .btn.btn-icon.btn-clean:hover,
+body .app-theme-toggle:hover {
+    background: var(--ui-hover) !important;
+    border-color: var(--ui-line-strong) !important;
+    transform: none !important;
+}
+body .app-theme-toggle { color: var(--ui-primary); }
+
+body .app-user-chip {
+    border: 1px solid var(--ui-line) !important;
+    background: transparent !important;
+    border-radius: 999px;
+}
+body .app-user-chip:hover { background: var(--ui-hover) !important; }
+body .app-user-chip .user-name { color: var(--ui-text) !important; font-weight: 700; }
+body .app-user-chip .user-hello { color: var(--ui-muted) !important; }
+body .app-user-chip .symbol-label {
+    background: var(--ui-primary) !important;
+    color: #fff !important;
+}
+
+/* القوائم المنسدلة */
+body .dropdown-menu {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    box-shadow: var(--ui-shadow-pop);
+    color: var(--ui-text);
+}
+body .dropdown-menu .dropdown-item { color: var(--ui-text-2); border-radius: 8px; }
+body .dropdown-menu .dropdown-item:hover,
+body .dropdown-menu .dropdown-item:focus { background: var(--ui-hover); color: var(--ui-text); }
+body .dropdown-menu .text-muted { color: var(--ui-muted) !important; }
+body.app-theme-dark .dropdown-menu .text-dark,
+body.dashboard-dark .dropdown-menu .text-dark { color: var(--ui-text) !important; }
+
+body .app-notify-head {
+    background: var(--ui-surface-2) !important;
+    border-bottom: 1px solid var(--ui-line);
+}
+body .app-notify-head h4,
+body .app-notify-head .nav-link { color: var(--ui-text) !important; }
+
+/* ---------- 5) عنوان الصفحة (Subheader) والفوتر ---------- */
+body #kt_subheader.subheader,
+body .subheader.subheader-solid {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+body .app-page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+body .app-page-heading h5 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ui-text) !important;
+}
+body .app-page-heading .app-heading-sep {
+    width: 1px;
+    height: 1rem;
+    background: var(--ui-line-strong) !important;
+}
+body .app-page-heading .app-crumb,
+body .app-page-heading .app-crumb-current {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ui-muted) !important;
+}
+body .app-page-heading .app-crumb-current:hover { color: var(--ui-primary) !important; }
+
+body #kt_footer.footer,
+body .footer.bg-white {
+    background: transparent !important;
+    border: 0 !important;
+    border-top: 1px solid var(--ui-line) !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+}
+body .app-footer-inner,
+body .app-footer-inner a {
+    color: var(--ui-muted) !important;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+body .app-footer-inner a:hover { color: var(--ui-primary) !important; }
+
+/* ---------- 6) السايدبار: أهدأ — والهوية في الحافة الملوّنة ---------- */
+body #kt_aside.aside {
+    background: linear-gradient(180deg, #131a30 0%, #0e1324 100%) !important;
+    box-shadow: none;
+}
+
+body #kt_brand.brand { background: transparent; }
+body #kt_brand.brand::after { opacity: 0.5; height: 1px; background: rgba(255, 255, 255, 0.14); }
+
+body #kt_aside .menu-nav > .menu-item > .menu-link,
+body #kt_aside .menu-subnav > .menu-item > .menu-link {
+    border-radius: var(--ui-radius-ctl);
+    min-height: 42px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body #kt_aside .menu-text { font-size: 0.92rem; font-weight: 600; }
+
+body #kt_aside .menu-link:hover {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border-color: transparent !important;
+}
+body[dir] #kt_aside .menu-nav > .menu-item > .menu-link:hover,
+[dir="rtl"] #kt_aside .menu-nav > .menu-item > .menu-link:hover,
+[dir="ltr"] #kt_aside .menu-nav > .menu-item > .menu-link:hover { transform: none; }
+
+/* العنصر النشط: سطح فاتح شفاف + شريط جانبي، بدل التدرّج والتوهّج */
+body #kt_aside .menu-item-active > .menu-link,
+body #kt_aside .menu-item-here > .menu-link {
+    background: rgba(90, 169, 255, 0.18) !important;
+    box-shadow: none !important;
+    color: #fff !important;
+}
+body #kt_aside .menu-item-active > .menu-link::before,
+body #kt_aside .menu-item-here > .menu-link::before {
+    width: 3px;
+    height: 56%;
+    background: #7bbcff;
+    box-shadow: none;
+}
+body #kt_aside .menu-item-active > .menu-link .menu-icon,
+body #kt_aside .menu-item-here > .menu-link .menu-icon { background: rgba(255, 255, 255, 0.14) !important; }
+
+body #kt_aside .menu-link:hover .menu-icon { transform: none; }
+body #kt_aside .menu-link:hover .menu-icon,
+body #kt_aside .menu-link:hover .menu-icon i { color: #fff !important; }
+
+body #kt_aside .menu-item-open:not(.menu-item-active) > .menu-link {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: transparent !important;
+}
+
+body #kt_aside .menu-section { margin-top: 1.25rem; }
+body #kt_aside .menu-section .menu-text {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: rgba(190, 199, 217, 0.92) !important;
+}
+/* حذف النقطة المتوهجة قبل عناوين الأقسام */
+body #kt_aside .menu-section .menu-text::before {
+    width: 4px;
+    height: 4px;
+    flex-basis: 4px;
+    background: rgba(190, 199, 217, 0.6);
+    box-shadow: none;
+}
+
+body #kt_aside .menu-submenu {
+    background: rgba(0, 0, 0, 0.18);
+    border-color: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+}
+
+/* شريط تمرير السايدبار */
+body #kt_aside .aside-menu .ps__thumb-y { background: rgba(255, 255, 255, 0.22); }
+
+/* ---------- 7) البطاقات ---------- */
+body #kt_content .card,
+body .card.card-custom,
+body .admin-card-custom,
+body .admin-stat-card,
+body .admin-quick-action-card {
+    background: var(--ui-surface) !important;
+    border: 1px solid var(--ui-line) !important;
+    border-radius: var(--ui-radius-card) !important;
+    box-shadow: var(--ui-shadow-card) !important;
+    color: var(--ui-text-2);
+}
+
+/* لا رفع/تكبير للبطاقات العادية عند المرور (الحركة للعناصر القابلة للنقر فقط) */
+body #kt_content .card:hover,
+body .admin-card-custom:hover { box-shadow: var(--ui-shadow-card) !important; transform: none !important; }
+
+body #kt_content a.bg-light-primary:hover,
+body #kt_content a.bg-light-success:hover,
+body #kt_content a.bg-light-warning:hover,
+body #kt_content a.bg-light-danger:hover,
+body #kt_content a.bg-light-info:hover,
+body .admin-stat-card:hover,
+body .admin-quick-action-card:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: var(--ui-shadow-card) !important;
+}
+
+/* شريط قوس قزح أعلى كل بطاقة → حذف (شريط لون القسم يبقى على أول بطاقة) */
+body #kt_content .card-header::after { display: none !important; }
+
+body #kt_content .card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--ui-line) !important;
+    padding: 1rem 1.25rem !important;
+}
+body #kt_content .card-header.bg-primary,
+body #kt_content .card-header.bg-info,
+body #kt_content .card-header.bg-success,
+body #kt_content .card-header.bg-warning,
+body #kt_content .card-header.bg-danger,
+body #kt_content .card-header.bg-dark { border-bottom: 0 !important; }
+
+body #kt_content .card-title,
+body #kt_content .card-label {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ui-text);
+}
+body #kt_content .card-header.bg-primary .card-title,
+body #kt_content .card-header.bg-info .card-title,
+body #kt_content .card-header.bg-success .card-title,
+body #kt_content .card-header.bg-warning .card-title,
+body #kt_content .card-header.bg-danger .card-title,
+body #kt_content .card-header.bg-dark .card-title { color: #fff; }
+
+body #kt_content .card-body { padding: 1.25rem; }
+body #kt_content .card-footer {
+    background: var(--ui-surface-2);
+    border-top: 1px solid var(--ui-line);
+}
+
+body .admin-stat-card h2 { color: var(--ui-text); font-weight: 700; }
+
+/* ---------- 8) الجداول ---------- */
+body #kt_content .table,
+body .admin-table .table { color: var(--ui-text-2); }
+
+body #kt_content .table thead th,
+body #kt_content .table thead td,
+body #kt_content .datatable-head,
+body #kt_content .dataTable thead th,
+body .admin-table .table thead th {
+    background: var(--ui-surface-2) !important;
+    color: var(--ui-muted) !important;
+    font-size: 0.82rem !important;
+    font-weight: 700 !important;
+    padding: 0.75rem 1rem !important;
+    border-bottom: 1px solid var(--ui-line) !important;
+}
+
+body #kt_content .table tbody td,
+body .admin-table .table tbody td {
+    padding: 0.8rem 1rem !important;
+    border-color: var(--ui-line) !important;
+    color: var(--ui-text-2);
+    font-size: 0.93rem;
+}
+
+body #kt_content .table tbody tr:hover,
+body #kt_content .table-hover tbody tr:hover,
+body .admin-table .table tbody tr:hover { background: var(--ui-hover) !important; }
+
+body #kt_content .table-striped tbody tr:nth-of-type(odd) { background: var(--ui-surface-2); }
+
+body #kt_content .table-responsive {
+    border-radius: 12px;
+    /* ظلال تلميح التمرير الأفقي */
+    background:
+        linear-gradient(to right, var(--ui-surface) 30%, transparent) 0 0 / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--ui-surface) 30%, transparent) 100% 0 / 28px 100% no-repeat local,
+        linear-gradient(to right, rgba(16, 24, 40, 0.14), transparent) 0 0 / 10px 100% no-repeat scroll,
+        linear-gradient(to left, rgba(16, 24, 40, 0.14), transparent) 100% 0 / 10px 100% no-repeat scroll;
+}
+
+/* DataTables */
+body .dataTables_wrapper .dataTables_filter input,
+body .dataTables_wrapper .dataTables_length select {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-line-strong);
+    border-radius: var(--ui-radius-ctl);
+    padding: 0.4rem 0.75rem;
+    min-height: 38px;
+}
+body .dataTables_wrapper .dataTables_info,
+body .dataTables_wrapper .dataTables_length,
+body .dataTables_wrapper .dataTables_filter { color: var(--ui-muted); font-size: 0.88rem; }
+
+body .pagination .page-link {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    color: var(--ui-text-2);
+    border-radius: 8px;
+    margin: 0 2px;
+    min-width: 36px;
+    text-align: center;
+}
+body .pagination .page-item.active .page-link {
+    background: var(--ui-primary);
+    border-color: var(--ui-primary);
+    color: #fff;
+}
+body .pagination .page-link:hover { background: var(--ui-hover); color: var(--ui-text); }
+body .pagination .page-item.disabled .page-link { opacity: 0.5; }
+
+/* ---------- 9) الأزرار ---------- */
+body #kt_content .btn {
+    border-radius: var(--ui-radius-ctl);
+    font-weight: 700;
+    min-height: 40px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+body #kt_content .btn.btn-sm { min-height: 34px; }
+body #kt_content .btn.btn-icon { min-height: 0; }
+
+/* الزر الرئيسي: لون صلب بتباين مناسب بدل التدرّج */
+body #kt_content .btn-primary {
+    background: var(--ui-primary) !important;
+    background-image: none !important;
+    border: 1px solid var(--ui-primary) !important;
+    box-shadow: none !important;
+    color: #fff !important;
+}
+body.app-theme-dark #kt_content .btn-primary,
+body.dashboard-dark #kt_content .btn-primary { color: #0b1020 !important; }
+
+body #kt_content .btn-primary:hover,
+body #kt_content .btn-primary:focus,
+body #kt_content .btn-primary:active {
+    background: var(--ui-primary-hover) !important;
+    border-color: var(--ui-primary-hover) !important;
+    filter: none !important;
+}
+body #kt_content .btn-success,
+body #kt_content .btn-warning,
+body #kt_content .btn-danger,
+body #kt_content .btn-info { box-shadow: none !important; }
+
+body #kt_content .btn:focus-visible { box-shadow: var(--ui-ring) !important; outline: none; }
+
+/* ---------- 10) النماذج ---------- */
+body #kt_content .form-group label,
+body #kt_content label.form-label,
+body #kt_content .col-form-label {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--ui-text);
+}
+
+body #kt_content .form-control,
+body #kt_content .form-control-solid,
+body #kt_content select.form-control,
+body #kt_content textarea.form-control,
+body #kt_content .custom-select {
+    background-color: var(--ui-surface) !important;
+    color: var(--ui-text) !important;
+    border: 1px solid var(--ui-line-strong) !important;
+    border-radius: var(--ui-radius-ctl) !important;
+    min-height: 42px;
+    box-shadow: none !important;
+}
+body #kt_content textarea.form-control { min-height: 96px; }
+
+body #kt_content .form-control::placeholder { color: var(--ui-muted); opacity: 0.85; }
+
+body #kt_content .form-control:focus,
+body #kt_content .form-control-solid:focus,
+body #kt_content select.form-control:focus,
+body #kt_content textarea.form-control:focus,
+body #kt_content .custom-select:focus {
+    border-color: var(--ui-primary) !important;
+    box-shadow: var(--ui-ring) !important;
+}
+
+body #kt_content .form-control:disabled,
+body #kt_content .form-control[readonly] {
+    background-color: var(--ui-surface-2) !important;
+    opacity: 0.8;
+}
+
+body #kt_content .is-invalid,
+body #kt_content .form-control.is-invalid { border-color: var(--ui-danger) !important; }
+body #kt_content .invalid-feedback { color: var(--ui-danger); font-weight: 600; }
+
+body .input-group-text {
+    background: var(--ui-surface-2);
+    border-color: var(--ui-line-strong);
+    color: var(--ui-muted);
+}
+
+/* Select2 */
+body .select2-container--default .select2-selection--single,
+body .select2-container--default .select2-selection--multiple {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line-strong);
+    border-radius: var(--ui-radius-ctl);
+    min-height: 42px;
+}
+body .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--ui-text);
+    line-height: 40px;
+}
+body .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px; }
+body .select2-container--default.select2-container--focus .select2-selection,
+body .select2-container--default.select2-container--open .select2-selection {
+    border-color: var(--ui-primary);
+    box-shadow: var(--ui-ring);
+}
+body .select2-dropdown {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    box-shadow: var(--ui-shadow-pop);
+    overflow: hidden;
+}
+body .select2-container--default .select2-results__option { color: var(--ui-text-2); }
+body .select2-container--default .select2-results__option--highlighted[aria-selected],
+body .select2-container--default .select2-results__option--highlighted { background: var(--ui-primary); color: #fff; }
+body .select2-search--dropdown .select2-search__field {
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-line-strong);
+    border-radius: 8px;
+}
+
+/* ---------- 11) النوافذ المنبثقة والتنبيهات ---------- */
+body .modal-content {
+    background: var(--ui-surface);
+    color: var(--ui-text-2);
+    border: 1px solid var(--ui-line);
+    border-radius: 16px;
+    box-shadow: var(--ui-shadow-pop);
+}
+body .modal-header,
+body .modal-footer { border-color: var(--ui-line); }
+body .modal-header .modal-title { color: var(--ui-text); font-weight: 700; }
+body .modal-header .close { color: var(--ui-muted); text-shadow: none; opacity: 1; }
+body .modal-header .close:hover { color: var(--ui-text); }
+body .modal-backdrop.show { opacity: 0.55; }
+
+body .swal2-popup {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border-radius: 16px;
+    font-family: var(--ui-font);
+}
+body .swal2-title, body .swal2-html-container { color: var(--ui-text); }
+
+body .alert { border-radius: 12px; border-width: 1px; }
+
+/* ---------- 12) الوضع الليلي: تغطية الفجوات ---------- */
+body.app-theme-dark #kt_content .bg-white,
+body.dashboard-dark #kt_content .bg-white { background: var(--ui-surface) !important; }
+
+body.app-theme-dark #kt_content .bg-light,
+body.dashboard-dark #kt_content .bg-light { background: var(--ui-surface-2) !important; }
+
+body.app-theme-dark #kt_content .text-dark,
+body.app-theme-dark #kt_content .text-dark-75,
+body.app-theme-dark #kt_content .text-dark-50,
+body.app-theme-dark #kt_content .text-dark-65,
+body.dashboard-dark #kt_content .text-dark,
+body.dashboard-dark #kt_content .text-dark-75,
+body.dashboard-dark #kt_content .text-dark-50,
+body.dashboard-dark #kt_content .text-dark-65 { color: var(--ui-text) !important; }
+
+body.app-theme-dark #kt_content .text-muted,
+body.dashboard-dark #kt_content .text-muted { color: var(--ui-muted) !important; }
+
+body.app-theme-dark #kt_content .border,
+body.app-theme-dark #kt_content .border-top,
+body.app-theme-dark #kt_content .border-bottom,
+body.app-theme-dark #kt_content .border-left,
+body.app-theme-dark #kt_content .border-right,
+body.dashboard-dark #kt_content .border,
+body.dashboard-dark #kt_content .border-top,
+body.dashboard-dark #kt_content .border-bottom,
+body.dashboard-dark #kt_content .border-left,
+body.dashboard-dark #kt_content .border-right { border-color: var(--ui-line) !important; }
+
+body.app-theme-dark hr,
+body.dashboard-dark hr { border-color: var(--ui-line); }
+
+body.app-theme-dark #kt_content .table-responsive,
+body.dashboard-dark #kt_content .table-responsive {
+    background:
+        linear-gradient(to right, var(--ui-surface) 30%, transparent) 0 0 / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--ui-surface) 30%, transparent) 100% 0 / 28px 100% no-repeat local,
+        linear-gradient(to right, rgba(0, 0, 0, 0.5), transparent) 0 0 / 10px 100% no-repeat scroll,
+        linear-gradient(to left, rgba(0, 0, 0, 0.5), transparent) 100% 0 / 10px 100% no-repeat scroll;
+}
+
+body.app-theme-dark #kt_content .badge-light,
+body.dashboard-dark #kt_content .badge-light { background: var(--ui-surface-2); color: var(--ui-text-2); }
+
+body.app-theme-dark .swal2-popup,
+body.dashboard-dark .swal2-popup { border: 1px solid var(--ui-line); }
+
+body.app-theme-dark .btn-light,
+body.dashboard-dark .btn-light {
+    background: var(--ui-surface-2);
+    border-color: var(--ui-line);
+    color: var(--ui-text-2);
+}
+
+
+/* ألوان "light-*" الفاتحة → نسخ شفافة في الليلي (بلاطات وشارات وأزرار) */
+body.app-theme-dark,
+body.dashboard-dark {
+    --ui-tint-primary: rgba(90, 169, 255, 0.16);
+    --ui-tint-success: rgba(63, 214, 205, 0.16);
+    --ui-tint-warning: rgba(255, 168, 0, 0.16);
+    --ui-tint-danger: rgba(255, 107, 125, 0.16);
+    --ui-tint-info: rgba(165, 130, 255, 0.18);
+}
+body.app-theme-dark #kt_content .card-header:not([class*="bg-"]),
+body.dashboard-dark #kt_content .card-header:not([class*="bg-"]) { background: transparent !important; }
+
+body.app-theme-dark #kt_content .bg-light-primary, body.app-theme-dark #kt_content .label-light-primary, body.app-theme-dark #kt_content .btn-light-primary,
+body.dashboard-dark #kt_content .bg-light-primary, body.dashboard-dark #kt_content .label-light-primary, body.dashboard-dark #kt_content .btn-light-primary { background: var(--ui-tint-primary) !important; color: #8cc4ff !important; }
+body.app-theme-dark #kt_content .bg-light-success, body.app-theme-dark #kt_content .label-light-success, body.app-theme-dark #kt_content .btn-light-success,
+body.dashboard-dark #kt_content .bg-light-success, body.dashboard-dark #kt_content .label-light-success, body.dashboard-dark #kt_content .btn-light-success { background: var(--ui-tint-success) !important; color: #5ee6dd !important; }
+body.app-theme-dark #kt_content .bg-light-warning, body.app-theme-dark #kt_content .label-light-warning, body.app-theme-dark #kt_content .btn-light-warning,
+body.dashboard-dark #kt_content .bg-light-warning, body.dashboard-dark #kt_content .label-light-warning, body.dashboard-dark #kt_content .btn-light-warning { background: var(--ui-tint-warning) !important; color: #ffc04d !important; }
+body.app-theme-dark #kt_content .bg-light-danger, body.app-theme-dark #kt_content .label-light-danger, body.app-theme-dark #kt_content .btn-light-danger,
+body.dashboard-dark #kt_content .bg-light-danger, body.dashboard-dark #kt_content .label-light-danger, body.dashboard-dark #kt_content .btn-light-danger { background: var(--ui-tint-danger) !important; color: #ff8d9b !important; }
+body.app-theme-dark #kt_content .bg-light-info, body.app-theme-dark #kt_content .label-light-info, body.app-theme-dark #kt_content .btn-light-info,
+body.dashboard-dark #kt_content .bg-light-info, body.dashboard-dark #kt_content .label-light-info, body.dashboard-dark #kt_content .btn-light-info { background: var(--ui-tint-info) !important; color: #c0a8ff !important; }
+body.app-theme-dark #kt_content .btn[class*="btn-light-"]:hover,
+body.dashboard-dark #kt_content .btn[class*="btn-light-"]:hover { filter: brightness(1.25); }
+
+/* أيقونات SVG السوداء الثابتة داخل الهيدر في الليلي */
+body.app-theme-dark #kt_header svg path[fill="#000000"],
+body.app-theme-dark #kt_header_mobile svg path[fill="#000000"],
+body.dashboard-dark #kt_header svg path[fill="#000000"],
+body.dashboard-dark #kt_header_mobile svg path[fill="#000000"] { fill: var(--ui-text-2); }
+
+body.app-theme-dark #kt_scrolltop.scrolltop svg path[fill="#000000"],
+body.app-theme-dark #kt_scrolltop.scrolltop svg rect[fill="#000000"] { fill: #fff; }
+
+/* لوحة المستخدم الجانبية */
+body #kt_quick_user.offcanvas {
+    background: var(--ui-surface);
+    border-inline-start: 1px solid var(--ui-line);
+}
+
+/* ---------- 13) الموبايل والأجهزة اللوحية ---------- */
+@media (max-width: 991.98px) {
+    body #kt_header_mobile.header-mobile {
+        min-height: 58px;
+        padding-inline: 0.75rem;
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+    body #kt_header_mobile .btn { min-width: 44px; min-height: 44px; }
+    /* الإشعارات والقوائم المنسدلة كانت تظهر خلف المحتوى (بطاقة الترحيب):
+       الهيدر كان يصنع سياق تراص (isolation + backdrop-filter) يحبس القائمة داخله */
+    body #kt_header.header {
+        isolation: auto !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        z-index: 1040 !important;
+    }
+    body .topbar { z-index: 1040 !important; }
+    body .topbar .dropdown-menu,
+    body .topbar .dropdown-menu.show { z-index: 1060 !important; }
+    body .topbar .dropdown { position: static; }
+    body .topbar .dropdown-menu.dropdown-menu-lg {
+        position: fixed !important;
+        inset-inline: 0.75rem !important;
+        inset-block-start: 120px !important;
+        width: auto !important;
+        max-width: none !important;
+        transform: none !important;
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
+    }
+
+    /* الشريط العلوي المنزلق على الموبايل كان يبقى أبيض في الوضع الليلي */
+    body .topbar { background: var(--ui-surface); }
+    body .app-mobile-brand img { height: 34px; }
+    body .app-mobile-brand .font-weight-bolder { font-size: 0.92rem; }
+    body .app-mobile-brand .text-muted { font-size: 0.75rem; }
+
+    body .app-page-heading h5 { font-size: 1.08rem; }
+    body .app-page-heading .app-heading-sep,
+    body .app-page-heading .app-crumb { display: none; }
+
+    body #kt_content .content-max-width-wrapper,
+    body #kt_content > .d-flex.flex-column-fluid > .content-max-width-wrapper { padding: 0 0.25rem 1rem; }
+
+    /* درج السايدبار: عرض مرن + خلفية معتمة */
+    body #kt_aside.aside.aside-on,
+    body #kt_aside.aside { max-width: 86vw; }
+    body .aside-overlay { background: rgba(8, 11, 22, 0.6); backdrop-filter: blur(2px); }
+
+    body #kt_aside .menu-nav > .menu-item > .menu-link,
+    body #kt_aside .menu-subnav > .menu-item > .menu-link { min-height: 46px; }
+
+    body #kt_quick_user.offcanvas { width: min(92vw, 380px) !important; }
+
+    body #kt_footer.footer { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 767.98px) {
+    body #kt_content .card,
+    body .admin-card-custom { border-radius: 12px !important; }
+
+    body #kt_content .card-header {
+        padding: 0.85rem 1rem !important;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    body #kt_content .card-header .card-toolbar { width: 100%; }
+    body #kt_content .card-header .card-toolbar .btn { flex: 1 1 auto; }
+    body #kt_content .card-body { padding: 1rem; }
+
+    /* منع تكبير iOS عند التركيز على الحقول */
+    body #kt_content .form-control,
+    body #kt_content .custom-select,
+    body #kt_content select.form-control,
+    body .select2-container--default .select2-selection--single .select2-selection__rendered,
+    body .dataTables_wrapper .dataTables_filter input { font-size: 16px; }
+
+    body #kt_content .btn { min-height: 44px; }
+    body #kt_content .btn.btn-sm { min-height: 40px; }
+
+    /* جداول غير ملفوفة بـ .table-responsive تتمرر أفقياً بدل كسر الصفحة */
+    body #kt_content .card-body > table.table,
+    body #kt_content .card-body > .dataTables_wrapper > table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+    }
+    body #kt_content .table tbody td,
+    body #kt_content .table thead th { padding: 0.7rem 0.8rem !important; }
+
+    body .dataTables_wrapper .dataTables_filter,
+    body .dataTables_wrapper .dataTables_length,
+    body .dataTables_wrapper .dataTables_paginate { text-align: start; float: none; width: 100%; }
+    body .dataTables_wrapper .dataTables_filter input { width: 100%; margin: 0.4rem 0; }
+    body .pagination { flex-wrap: wrap; justify-content: center; }
+
+    body .modal-dialog { margin: 0.5rem; max-width: none; }
+    body .modal-content { border-radius: 14px; }
+    body .dropdown-menu.dropdown-menu-lg { max-width: calc(100vw - 1.5rem); }
+
+    body .fab-container { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 575.98px) {
+    body #kt_content .container-fluid { padding-inline: 0.5rem; }
+    body .app-footer-inner { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+}
+
+/* ---------- 14) تقليل الحركة ---------- */
+@media (prefers-reduced-motion: reduce) {
+    body *,
+    body *::before,
+    body *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+    body #kt_aside .menu-link,
+    body .btn,
+    body .card { transition: none !important; }
+}

@@ -26,6 +26,10 @@ return [
     */
 
     'groups' => [
+        'collection' => ['collection.view'],
+        'collection_discounts' => ['collection.manage_discounts'],
+        'collection_approvals' => ['collection.approve_discount'],
+        'collection_reports' => ['collection.view_reports'],
         /**
          * Core Entity Permissions
          * Standard CRUD operations for basic entities
@@ -323,6 +327,7 @@ return [
     */
 
     'composites' => [
+        'collection_menu' => ['collection', 'collection_discounts', 'collection_approvals', 'collection_reports'],
         'administrative_affairs' => [
             'categories',
             'bonus',

@@ -89,6 +89,13 @@ class RealTimeDashboardController extends Controller
                     'heatmap' => fn () => $this->getHeatmapData(),
                     'timeline' => fn () => $this->isDashboardAdmin() ? [] : $this->getTimelineData(),
                     'system_alerts' => fn () => $this->getSystemAlerts(),
+                    'monthly_trends' => fn () => $this->getMonthlyTrendsData(),
+                    'revenue_comparison' => fn () => $this->getRevenueComparisonData(),
+                    'status_distribution' => fn () => $this->getStatusDistributionData(),
+                    'most_used_services' => fn () => $this->getMostUsedServicesData(),
+                    'internal_actions' => fn () => $this->getInternalActionsData(),
+                    'weekly_activity' => fn () => $this->getWeeklyActivityData(),
+                    'quick_stats' => fn () => $this->getQuickStatsData(),
                 ];
 
                 $stats = [];
@@ -116,12 +123,17 @@ class RealTimeDashboardController extends Controller
                     'urgent' => 0,
                 ];
 
+                $emptyArrays = [
+                    'heatmap', 'timeline', 'system_alerts', 'monthly_trends',
+                    'revenue_comparison', 'status_distribution', 'most_used_services', 'internal_actions'
+                ];
+
                 foreach ($helpers as $key => $callable) {
                     try {
                         $stats[$key] = $callable();
                     } catch (\Throwable $e) {
                         Log::warning('RealTimeDashboard stats failed: ' . $key, ['message' => $e->getMessage()]);
-                        $stats[$key] = in_array($key, ['heatmap', 'timeline', 'system_alerts'], true) ? [] : $emptyCounts;
+                        $stats[$key] = in_array($key, $emptyArrays, true) ? [] : $emptyCounts;
                     }
                 }
 
@@ -155,6 +167,13 @@ class RealTimeDashboardController extends Controller
             'heatmap' => [],
             'timeline' => [],
             'system_alerts' => [],
+            'monthly_trends' => [],
+            'revenue_comparison' => [],
+            'status_distribution' => [],
+            'most_used_services' => [],
+            'internal_actions' => [],
+            'weekly_activity' => [],
+            'quick_stats' => [],
         ];
     }
 
@@ -323,6 +342,163 @@ class RealTimeDashboardController extends Controller
                     'intensity' => min((int) $dept->count * 10, 100),
                 ];
             });
+        });
+    }
+
+    private function getMonthlyTrendsData()
+    {
+        return Cache::remember('dashboard_monthly_trends', 300, function () {
+            $pendingStatusId = \App\Models\RequestStatus::where('name', 'قيد الانتظار')->first()?->id;
+            $completedStatusId = \App\Models\RequestStatus::where('name', 'مكتمل')->first()?->id;
+
+            $data = RequestModel::selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month')
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN status_id = ? THEN 1 ELSE 0 END) as pending', [$pendingStatusId])
+                ->selectRaw('SUM(CASE WHEN status_id = ? THEN 1 ELSE 0 END) as completed', [$completedStatusId])
+                ->where('created_at', '>=', now()->subMonths(6))
+                ->groupBy('month')
+                ->orderBy('month')
+                ->get()
+                ->map(fn ($row) => [
+                    'month' => $row->month,
+                    'completed' => (int) ($row->completed ?? 0),
+                    'pending' => (int) ($row->pending ?? 0),
+                ])
+                ->values()
+                ->toArray();
+
+            return $data;
+        });
+    }
+
+    private function getRevenueComparisonData()
+    {
+        return Cache::remember('dashboard_revenue_comparison', 300, function () {
+            $engineeringData = DB::table('payment_engineerings')
+                ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month')
+                ->selectRaw('SUM(amount) as engineering')
+                ->where('status', 'active')
+                ->where('created_at', '>=', now()->subMonths(6))
+                ->groupBy('month')
+                ->pluck('engineering', 'month')
+                ->toArray();
+
+            $craftData = DB::table('payments')
+                ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month')
+                ->selectRaw('SUM(amount) as craft')
+                ->where('created_at', '>=', now()->subMonths(6))
+                ->groupBy('month')
+                ->pluck('craft', 'month')
+                ->toArray();
+
+            $months = [];
+            for ($i = 5; $i >= 0; $i--) {
+                $months[] = now()->subMonths($i)->format('Y-m');
+            }
+
+            $data = [];
+            foreach ($months as $month) {
+                $data[] = [
+                    'month' => $month,
+                    'engineering' => (float) ($engineeringData[$month] ?? 0),
+                    'craft' => (float) ($craftData[$month] ?? 0),
+                ];
+            }
+
+            return $data;
+        });
+    }
+
+    private function getStatusDistributionData()
+    {
+        return Cache::remember('dashboard_status_distribution', 300, function () {
+            $statusCounts = RequestModel::join('request_statuses', 'requests.status_id', '=', 'request_statuses.id')
+                ->selectRaw('request_statuses.name as status, COUNT(*) as count')
+                ->groupBy('request_statuses.id', 'request_statuses.name')
+                ->get()
+                ->map(fn ($row) => [
+                    'status' => $row->status,
+                    'count' => (int) $row->count,
+                ])
+                ->values()
+                ->toArray();
+
+            return $statusCounts;
+        });
+    }
+
+    private function getMostUsedServicesData()
+    {
+        return Cache::remember('dashboard_most_used_services', 300, function () {
+            return RequestModel::join('request_types', 'requests.request_type_id', '=', 'request_types.id')
+                ->selectRaw('request_types.name as name, COUNT(*) as count')
+                ->groupBy('request_types.id', 'request_types.name')
+                ->orderByDesc('count')
+                ->limit(5)
+                ->get()
+                ->map(fn ($row) => [
+                    'service' => $row->name,
+                    'count' => (int) $row->count,
+                ])
+                ->toArray();
+        });
+    }
+
+    private function getInternalActionsData()
+    {
+        return Cache::remember('dashboard_internal_actions', 300, function () {
+            // Placeholder for internal actions
+            return [
+                [
+                    'action' => 'تحديث النظام',
+                    'description' => 'تم تحديث قاعدة البيانات',
+                    'time' => now()->subHours(2)->diffForHumans(),
+                ],
+                [
+                    'action' => 'نسخ احتياطي',
+                    'description' => 'تم إنشاء نسخة احتياطية',
+                    'time' => now()->subHours(6)->diffForHumans(),
+                ],
+                [
+                    'action' => 'صيانة مجدولة',
+                    'description' => 'فحص دوري للنظام',
+                    'time' => now()->subHours(12)->diffForHumans(),
+                ],
+            ];
+        });
+    }
+
+    private function getWeeklyActivityData()
+    {
+        return Cache::remember('dashboard_weekly_activity', 300, function () {
+            $days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            $data = [];
+
+            for ($i = 6; $i >= 0; $i--) {
+                $date = now()->subDays($i);
+                $dayIndex = $date->dayOfWeek === 0 ? 6 : $date->dayOfWeek - 1;
+                $dayName = $days[$dayIndex];
+
+                $data[] = [
+                    'day' => $dayName,
+                    'requests' => RequestModel::whereDate('created_at', $date)->count(),
+                    'completed' => RequestModel::whereDate('updated_at', $date)->where('status_id', 2)->count(),
+                ];
+            }
+
+            return $data;
+        });
+    }
+
+    private function getQuickStatsData()
+    {
+        return Cache::remember('dashboard_quick_stats', 300, function () {
+            return [
+                'today_requests' => RequestModel::whereDate('created_at', today())->count(),
+                'today_completed' => RequestModel::whereDate('updated_at', today())->where('status_id', 2)->count(),
+                'pending_count' => RequestModel::where('status_id', 1)->count(),
+                'avg_completion_time' => 2.5, // Placeholder: average days to complete
+            ];
         });
     }
 

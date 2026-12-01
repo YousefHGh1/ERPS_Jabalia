@@ -14,8 +14,158 @@
     {{ __('الطلبات') }}
 @endsection
 
+@push('css')
+<style>
+    .requests-page {
+        --requests-ink: var(--ui-text, #172b4d);
+        --requests-muted: var(--ui-muted, #68788f);
+        --requests-line: var(--ui-line, #e7edf4);
+        --requests-accent: #167d8d;
+        --requests-surface: var(--ui-surface, #fff);
+    }
+    .requests-page .view-page-header { margin-bottom: 1.35rem; border-radius: 14px; }
+    .requests-page .card.card-custom { border: 1px solid var(--requests-line) !important; border-radius: 16px; overflow: hidden; }
+    .requests-page .card.card-custom > .card-body { padding: clamp(1rem, 2vw, 1.75rem); }
+    .requests-page .request-stat-card {
+        position: relative; display: flex; align-items: center; gap: .9rem; min-height: 94px;
+        padding: 1rem 1.05rem !important; overflow: hidden; background: var(--requests-surface) !important;
+        border: 1px solid var(--requests-line); border-radius: 13px; color: var(--requests-ink);
+        box-shadow: 0 3px 12px rgba(24, 49, 78, .035); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    .requests-page .request-stat-card::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--stat-color, var(--requests-accent)); opacity: .42; }
+    .requests-page .request-stat-card:hover, .requests-page .request-stat-card:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--stat-color, var(--requests-accent)) 38%, var(--requests-line)); box-shadow: 0 8px 20px rgba(24, 49, 78, .09); text-decoration: none; }
+    .requests-page .request-stat-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--stat-color, var(--requests-accent)) 28%, transparent); outline-offset: 2px; }
+    .requests-page .request-stat-icon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 12px; color: var(--stat-color, var(--requests-accent)); background: color-mix(in srgb, var(--stat-color, var(--requests-accent)) 10%, var(--requests-surface)); font-size: 1rem; }
+    .requests-page .request-stat-copy { min-width: 0; }
+    .requests-page .request-stat-label { display: block; margin-bottom: .2rem; color: var(--requests-muted); font-size: .79rem; font-weight: 700; line-height: 1.35; }
+    .requests-page .request-stat-value { display: block; color: var(--requests-ink); font-size: 1.45rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .requests-page .request-stat-card--total { --stat-color: #2764b5; }
+    .requests-page .request-stat-card--urgent { --stat-color: #d64550; }
+    .requests-page .request-stat-card--overdue { --stat-color: #b36a12; }
+    .requests-page .request-stat-card--soon { --stat-color: #167d8d; }
+    .requests-page .request-stat-card--pending { --stat-color: #23845b; }
+    .requests-page .request-stat-card.is-active { border-color: color-mix(in srgb, var(--stat-color) 43%, var(--requests-line)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stat-color) 12%, transparent), 0 5px 14px rgba(24, 49, 78, .06); }
+    .requests-page .request-stat-card.is-active::before { opacity: 1; }
+    .requests-page .request-filters { padding: clamp(1rem, 2vw, 1.6rem) !important; background: var(--ui-surface-2, #f7f9fc) !important; border: 1px solid var(--requests-line) !important; border-radius: 14px !important; }
+    .requests-page .request-filters label { color: var(--requests-ink) !important; font-size: .82rem; }
+    .requests-page .request-filters .form-control { min-height: 42px; border: 1px solid var(--requests-line); border-radius: 9px; background-color: var(--requests-surface); color: var(--requests-ink); }
+    .requests-page .request-filters .form-control:focus { border-color: #5babb5; box-shadow: 0 0 0 3px rgba(22, 125, 141, .12); }
+    .requests-page .requests-table-shell { overflow: hidden; border: 1px solid var(--requests-line); border-radius: 13px; }
+    .requests-page .requests-table { min-width: 850px; margin-bottom: 0; }
+    .requests-page .requests-table thead th { padding: .95rem .85rem; color: var(--requests-muted); background: var(--ui-surface-2, #f5f8fb); border-top: 0; border-bottom: 1px solid var(--requests-line); font-size: .78rem; font-weight: 800; white-space: nowrap; }
+    .requests-page .requests-table tbody td { padding: .9rem .85rem; color: var(--ui-text-2, #34445b); border-top: 1px solid var(--requests-line); vertical-align: middle; }
+    .requests-page .requests-table tbody tr { transition: background-color .16s ease; }
+    .requests-page .requests-table tbody tr:hover { background: var(--ui-surface-2, #f8fbfd); }
+    .requests-page .js-request-type-workflows { padding: .45rem .7rem; border-radius: 7px; font-size: .78rem; transition: box-shadow .15s ease, background-color .15s ease; }
+    .requests-page .js-request-type-workflows:hover { background: #d8f0f2; box-shadow: 0 0 0 2px rgba(22, 125, 141, .12); }
+    .requests-page .js-request-type-workflows:focus-visible { outline: 3px solid rgba(22, 125, 141, .3); outline-offset: 2px; }
+    .requests-page .request-pagination { gap: .75rem; }
+    .requests-page .request-pagination .pagination { margin-bottom: 0; }
+
+    /* Add-request modal: appearance only; form fields and behavior remain untouched. */
+    #addRequestModal {
+        --add-modal-ink: var(--ui-text, #1c2d3b);
+        --add-modal-muted: var(--ui-muted, #687b88);
+        --add-modal-line: var(--ui-line, #e2e9eb);
+        --add-modal-surface: var(--ui-surface, #fff);
+        --add-modal-soft: var(--ui-surface-2, #f4f8f7);
+        --add-modal-accent: #187b6c;
+    }
+    #addRequestModal .modal-dialog { max-width: min(1220px, calc(100vw - 2rem)); margin: 1rem auto; }
+    #addRequestModal .modal-content {
+        overflow: hidden; border: 1px solid var(--add-modal-line); border-radius: 18px;
+        background: var(--add-modal-surface); box-shadow: 0 24px 72px rgba(19, 46, 48, .22) !important;
+    }
+    #addRequestModal .modal-header {
+        position: relative; min-height: 82px; padding: 1.15rem 1.6rem !important;
+        background: linear-gradient(112deg, #145c55 0%, #187b6c 58%, #23927a 100%) !important;
+    }
+    #addRequestModal .modal-header::after {
+        position: absolute; right: 0; bottom: 0; left: 0; height: 3px;
+        background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.62), rgba(255,255,255,.15));
+        content: "";
+    }
+    #addRequestModal .modal-title { color: #fff !important; font-size: 1.08rem; letter-spacing: .01em; }
+    #addRequestModal .modal-title i { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: rgba(255,255,255,.15); color: #fff !important; }
+    #addRequestModal .modal-header .close { color: #fff; opacity: .86; text-shadow: none; }
+    #addRequestModal .modal-header .close:hover, #addRequestModal .modal-header .close:focus { color: #fff; opacity: 1; }
+    #addRequestModal .modal-body {
+        max-height: calc(100vh - 190px); padding: clamp(1rem, 2.2vw, 1.8rem) !important;
+        background: var(--add-modal-soft);
+    }
+    #addRequestModal .modal-body > .row { margin-bottom: .25rem; }
+    #addRequestModal .modal-body .card.card-custom {
+        height: 100%; margin-bottom: 1rem; border: 1px solid var(--add-modal-line) !important;
+        border-radius: 13px; background: var(--add-modal-surface); box-shadow: 0 3px 12px rgba(23, 54, 53, .045);
+    }
+    #addRequestModal .modal-body .card.card-custom > .card-body { padding: clamp(1rem, 1.7vw, 1.45rem); }
+    #addRequestModal .modal-body > .row:first-child .card.card-custom { border-inline-start: 3px solid #6fb8a2 !important; }
+    #addRequestModal .request-create-form > .row { align-items: stretch; }
+    #addRequestModal .request-create-form > .row > [class*="col-"] { display: flex; flex-direction: column; }
+    #addRequestModal .request-create-form > .row > [class*="col-"] > .card { flex: 1 1 auto; }
+    #addRequestModal .request-create-form .card-header {
+        min-height: 54px; padding: .9rem 1.2rem; border-bottom: 1px solid var(--add-modal-line);
+        background: linear-gradient(90deg, var(--add-modal-soft), var(--add-modal-surface));
+    }
+    #addRequestModal .request-create-form .card-title { margin: 0; color: var(--add-modal-ink); font-size: .95rem; font-weight: 800; }
+    #addRequestModal .request-create-form label { color: var(--add-modal-ink); font-size: .82rem; font-weight: 700; line-height: 1.45; }
+    #addRequestModal .request-create-form .form-group.d-flex { display: block !important; margin-bottom: 1rem; }
+    #addRequestModal .request-create-form .form-group.d-flex > label { display: block; min-width: 0 !important; margin: 0 0 .42rem !important; padding-top: 0 !important; white-space: normal !important; }
+    #addRequestModal .request-create-form .form-control,
+    #addRequestModal .modal-body > .row:first-child .form-control {
+        min-height: 42px; padding: .55rem .75rem; border: 1px solid var(--add-modal-line);
+        border-radius: 9px; background-color: var(--add-modal-surface); color: var(--add-modal-ink);
+        box-shadow: inset 0 1px 2px rgba(24, 52, 52, .025); transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    #addRequestModal .request-create-form .form-control:focus,
+    #addRequestModal .modal-body > .row:first-child .form-control:focus {
+        border-color: #52a995; outline: 0; box-shadow: 0 0 0 3px rgba(31, 133, 111, .14);
+    }
+    #addRequestModal .request-create-form input[readonly] { background: var(--add-modal-soft) !important; }
+    #addRequestModal .request-create-form .form-text { margin-top: .42rem; line-height: 1.6; }
+    #addRequestModal .request-create-form .invalid-feedback { margin-top: .25rem; }
+    #addRequestModal .request-create-form .select2-container--default .select2-selection--single {
+        min-height: 42px; border: 1px solid var(--add-modal-line); border-radius: 9px; background: var(--add-modal-surface);
+    }
+    #addRequestModal .request-create-form .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 40px; color: var(--add-modal-ink); }
+    #addRequestModal .request-create-form .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px; }
+    #addRequestModal #modal_request-workflow-steps { padding: .8rem; border: 1px dashed #c8dcda; border-radius: 10px; background: var(--add-modal-soft); }
+    #addRequestModal #modal_request-workflow-steps:empty { display: none; }
+    #addRequestModal #modal_request-workflow-steps .list-group-item { border-color: var(--add-modal-line); background: var(--add-modal-surface); }
+    #addRequestModal .modal-footer { gap: .55rem; padding: .9rem 1.4rem; background: var(--add-modal-surface); }
+    #addRequestModal .modal-footer .btn { min-height: 42px; padding-inline: 1rem; border-radius: 9px; font-weight: 700; }
+    #addRequestModal .modal-footer .btn-primary { background: #187b6c; border-color: #187b6c; box-shadow: 0 3px 8px rgba(24, 123, 108, .2); }
+    #addRequestModal .modal-footer .btn-primary:hover, #addRequestModal .modal-footer .btn-primary:focus { background: #126657; border-color: #126657; }
+    #addRequestModal .modal-footer .btn:focus-visible { outline: 3px solid rgba(31, 133, 111, .3); outline-offset: 2px; }
+
+    @media (max-width: 767.98px) {
+        .requests-page .view-page-header { margin-bottom: 1rem; }
+        .requests-page .request-stat-card { min-height: 82px; padding: .8rem !important; gap: .65rem; }
+        .requests-page .request-stat-icon { flex-basis: 36px; width: 36px; height: 36px; }
+        .requests-page .request-stat-value { font-size: 1.25rem; }
+        .requests-page .request-stat-label { font-size: .72rem; }
+        .requests-page .request-pagination { align-items: flex-start !important; }
+        .requests-page .request-pagination > div { width: 100%; }
+        .requests-page .request-pagination .pagination { flex-wrap: wrap; }
+        #addRequestModal .modal-dialog { max-width: none; margin: .35rem; }
+        #addRequestModal .modal-content { border-radius: 13px; }
+        #addRequestModal .modal-header { min-height: 68px; padding: .8rem 1rem !important; }
+        #addRequestModal .modal-title { font-size: .96rem; }
+        #addRequestModal .modal-title i { width: 36px; height: 36px; margin-inline: .5rem !important; }
+        #addRequestModal .modal-body { max-height: calc(100dvh - 155px); padding: .8rem !important; }
+        #addRequestModal .modal-body .card.card-custom > .card-body { padding: .9rem; }
+        #addRequestModal .modal-footer { justify-content: stretch; padding: .7rem .8rem; }
+        #addRequestModal .modal-footer .btn { flex: 1 1 auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .requests-page .request-stat-card, .requests-page .requests-table tbody tr, .requests-page .js-request-type-workflows { transition: none; }
+        #addRequestModal .request-create-form .form-control { transition: none; }
+    }
+</style>
+@endpush
+
 @section('content')
-    <div class="container-fluid">
+    <div class="container-fluid requests-page">
         {{-- ترويسة الصفحة — موحّدة مع هوية القسم --}}
         <x-page-header
             :title="__('الطلبات')"
@@ -51,6 +201,8 @@
                 @php
                     $requestStats = $requestStats ?? ['total' => 0, 'urgent' => 0, 'overdue' => 0, 'due_soon' => 0, 'pending' => 0];
                     $monitor = request('monitor');
+                    $hasRequestFilters = collect(request()->only(['search', 'request_type_id', 'status_id', 'mokalaf_id', 'monitor', 'is_urgent', 'from_date', 'to_date']))
+                        ->contains(fn ($value) => $value !== null && $value !== '');
                 @endphp
                 @if (session('reminder_resend_result'))
                     <div class="alert alert-info">
@@ -59,40 +211,40 @@
                 @endif
                 <div class="row mb-7">
                     <div class="col-xl col-md-4 col-sm-6 mb-4">
-                        <a href="{{ route('requests.index') }}" class="d-block bg-light-primary rounded p-5 text-decoration-none h-100 {{ $monitor ? '' : 'border border-primary' }}">
-                            <span class="text-muted font-weight-bold d-block mb-2">{{ __('إجمالي الطلبات') }}</span>
-                            <span class="font-size-h3 font-weight-bolder text-primary">{{ $requestStats['total'] }}</span>
+                        <a href="{{ route('requests.index') }}" class="request-stat-card request-stat-card--total text-decoration-none h-100 {{ $hasRequestFilters ? '' : 'is-active' }}">
+                            <span class="request-stat-icon"><i class="fas fa-folder-open" aria-hidden="true"></i></span>
+                            <span class="request-stat-copy"><span class="request-stat-label">{{ __('إجمالي الطلبات') }}</span><span class="request-stat-value">{{ $requestStats['total'] }}</span></span>
                         </a>
                     </div>
                     <div class="col-xl col-md-4 col-sm-6 mb-4">
-                        <a href="{{ route('requests.index', ['is_urgent' => 1]) }}" class="d-block bg-light-danger rounded p-5 text-decoration-none h-100 {{ request('is_urgent') === '1' ? 'border border-danger' : '' }}">
-                            <span class="text-muted font-weight-bold d-block mb-2">{{ __('طلبات عاجلة') }}</span>
-                            <span class="font-size-h3 font-weight-bolder text-danger">{{ $requestStats['urgent'] }}</span>
+                        <a href="{{ route('requests.index', ['is_urgent' => 1]) }}" class="request-stat-card request-stat-card--urgent text-decoration-none h-100 {{ request('is_urgent') === '1' ? 'is-active' : '' }}">
+                            <span class="request-stat-icon"><i class="fas fa-bolt" aria-hidden="true"></i></span>
+                            <span class="request-stat-copy"><span class="request-stat-label">{{ __('طلبات عاجلة') }}</span><span class="request-stat-value">{{ $requestStats['urgent'] }}</span></span>
                         </a>
                     </div>
                     <div class="col-xl col-md-4 col-sm-6 mb-4">
-                        <a href="{{ route('requests.index', ['monitor' => 'overdue']) }}" class="d-block bg-light-warning rounded p-5 text-decoration-none h-100 {{ $monitor === 'overdue' ? 'border border-warning' : '' }}">
-                            <span class="text-muted font-weight-bold d-block mb-2">{{ __('طلبات متأخرة') }}</span>
-                            <span class="font-size-h3 font-weight-bolder text-warning">{{ $requestStats['overdue'] }}</span>
+                        <a href="{{ route('requests.index', ['monitor' => 'overdue']) }}" class="request-stat-card request-stat-card--overdue text-decoration-none h-100 {{ $monitor === 'overdue' ? 'is-active' : '' }}">
+                            <span class="request-stat-icon"><i class="fas fa-clock" aria-hidden="true"></i></span>
+                            <span class="request-stat-copy"><span class="request-stat-label">{{ __('طلبات متأخرة') }}</span><span class="request-stat-value">{{ $requestStats['overdue'] }}</span></span>
                         </a>
                     </div>
                     <div class="col-xl col-md-4 col-sm-6 mb-4">
-                        <a href="{{ route('requests.index', ['monitor' => 'due_soon']) }}" class="d-block bg-light-info rounded p-5 text-decoration-none h-100 {{ $monitor === 'due_soon' ? 'border border-info' : '' }}">
-                            <span class="text-muted font-weight-bold d-block mb-2">{{ __('مواعيد قريبة') }}</span>
-                            <span class="font-size-h3 font-weight-bolder text-info">{{ $requestStats['due_soon'] }}</span>
+                        <a href="{{ route('requests.index', ['monitor' => 'due_soon']) }}" class="request-stat-card request-stat-card--soon text-decoration-none h-100 {{ $monitor === 'due_soon' ? 'is-active' : '' }}">
+                            <span class="request-stat-icon"><i class="fas fa-calendar-day" aria-hidden="true"></i></span>
+                            <span class="request-stat-copy"><span class="request-stat-label">{{ __('مواعيد قريبة') }}</span><span class="request-stat-value">{{ $requestStats['due_soon'] }}</span></span>
                         </a>
                     </div>
                     <div class="col-xl col-md-4 col-sm-6 mb-4">
-                        <a href="{{ route('requests.index', ['monitor' => 'pending']) }}" class="d-block bg-light-success rounded p-5 text-decoration-none h-100 {{ $monitor === 'pending' ? 'border border-success' : '' }}">
-                            <span class="text-muted font-weight-bold d-block mb-2">{{ __('قيد الانتظار') }}</span>
-                            <span class="font-size-h3 font-weight-bolder text-success">{{ $requestStats['pending'] }}</span>
+                        <a href="{{ route('requests.index', ['monitor' => 'pending']) }}" class="request-stat-card request-stat-card--pending text-decoration-none h-100 {{ $monitor === 'pending' ? 'is-active' : '' }}">
+                            <span class="request-stat-icon"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span>
+                            <span class="request-stat-copy"><span class="request-stat-label">{{ __('قيد الانتظار') }}</span><span class="request-stat-value">{{ $requestStats['pending'] }}</span></span>
                         </a>
                     </div>
                 </div>
                 <div id="collapseSearch"
                     class="collapse mb-7 {{ request()->filled('search') || request()->filled('request_type_id') || request()->filled('status_id') || request()->filled('mokalaf_id') || request()->filled('monitor') ? 'show' : '' }}">
-                    <div class="card card-body bg-light border-0 shadow-sm p-8" style="border-radius: 12px;">
-                        <form id="filter-form" class="form">
+                    <div class="card card-body request-filters border-0 shadow-sm">
+                        <form id="filter-form" class="form" method="GET" action="{{ route('requests.index') }}" data-live-filter data-live-target="#requests-results">
                             @if(request()->filled('monitor'))
                                 <input type="hidden" name="monitor" value="{{ request('monitor') }}">
                             @endif
@@ -176,8 +328,9 @@
 
                 {{-- Success/Error messages are displayed via SweetAlert2 in layout/error.blade.php --}}
 
-                <div class="table-responsive">
-                    <table class="table table-head-custom table-vertical-center">
+                <div id="requests-results">
+                <div class="table-responsive requests-table-shell">
+                    <table class="table table-head-custom table-vertical-center requests-table">
                         <thead>
                             <tr>
                                 <th>{{ __('رقم الطلب') }}</th>
@@ -196,7 +349,13 @@
                                         <span class="badge badge-primary">{{ $request->id }}</span>
                                     </td>
                                     <td>
-                                        <span class="badge badge-info">{{ $request->requestType->name ?? '-' }}</span>
+                                        @if($request->requestType)
+                                            <button type="button" class="badge badge-info border-0 js-request-type-workflows" style="cursor:pointer" data-request-id="{{ $request->id }}" data-request-type-id="{{ $request->request_type_id }}" data-request-type-name="{{ $request->requestType->name }}" aria-label="عرض مسارات {{ $request->requestType->name }}">
+                                                {{ $request->requestType->name }}
+                                            </button>
+                                        @else
+                                            <span class="badge badge-info">-</span>
+                                        @endif
                                     </td>
                                     <td>
                                         @if($request->mokalaf)
@@ -293,7 +452,7 @@
                     </table>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div class="d-flex justify-content-between align-items-center flex-wrap request-pagination">
                     <div class="d-flex align-items-center py-3">
                         <span class="text-muted">{{ __('عرض') }} {{ $requests->firstItem() }} {{ __('إلى') }} {{ $requests->lastItem() }} {{ __('من') }} {{ $requests->total() }} {{ __('سجل') }}</span>
                     </div>
@@ -303,6 +462,26 @@
 
                     </div>
                 </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="requestTypeWorkflowsModal" tabindex="-1" role="dialog" aria-labelledby="requestTypeWorkflowsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-light-info border-0">
+                    <h5 class="modal-title font-weight-bolder" id="requestTypeWorkflowsModalLabel">مسارات نوع الطلب</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{{ __('إغلاق') }}"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body" id="requestTypeWorkflowsModalBody"></div>
+                @can('update requests')
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-warning" id="remindRequestAssigneesBtn" data-request-id="" data-url-template="{{ route('requests.remind-assignees', ['request' => '__REQUEST_ID__']) }}">
+                            <i class="fas fa-bell mr-1"></i> {{ __('إعادة تنبيه المسؤولين بالرد') }}
+                        </button>
+                    </div>
+                @endcan
             </div>
         </div>
     </div>
@@ -378,6 +557,64 @@
 <script>
     $(document).ready(function() {
         var p = 'modal_';
+        $(document).on('click', '.js-request-type-workflows', function () {
+            var requestId = $(this).data('request-id');
+            var requestTypeId = $(this).data('request-type-id');
+            var requestTypeName = $(this).data('request-type-name');
+            $('#remindRequestAssigneesBtn').data('request-id', requestId);
+            $('#remindRequestAssigneesBtn').prop('disabled', true);
+            $('#requestTypeWorkflowsModalLabel').text('مسارات نوع الطلب: ' + requestTypeName);
+            $('#requestTypeWorkflowsModalBody').html('<div class="text-center py-8 text-muted"><i class="fas fa-spinner fa-spin mr-2"></i>{{ __('جارٍ تحميل المسار') }}</div>');
+            $('#requestTypeWorkflowsModal').modal('show');
+
+            $.get("{{ route('requests.request-type-workflows') }}", {request_type_id: requestTypeId, request_id: requestId})
+                .done(function (response) {
+                    var workflows = response.workflows || [];
+                    if (!workflows.length) {
+                        $('#requestTypeWorkflowsModalBody').html('<div class="alert alert-warning mb-0">{{ __('لا توجد خطوات مفعّلة لهذا النوع') }}</div>');
+                        return;
+                    }
+                    var html = '<div class="list-group">';
+                    workflows.forEach(function (step) {
+                        html += '<div class="list-group-item d-flex align-items-center py-4">';
+                        html += '<span class="badge badge-primary badge-pill mr-3">' + $('<div>').text(step.step_order).html() + '</span>';
+                        html += '<div><div class="font-weight-bold">' + $('<div>').text(step.name).html() + '</div>';
+                        html += '<div class="small text-muted"><i class="fas fa-building mr-1"></i>' + $('<div>').text(step.unit || '').html() + '</div>';
+                        html += '<div class="small mt-1 ' + (step.assigned_employee ? 'text-primary' : 'text-muted') + '"><i class="fas fa-user mr-1"></i>{{ __('الموظف المسؤول عن الرد') }}: ' + $('<div>').text(step.assigned_employee || '{{ __('غير مسند حالياً') }}').html() + '</div></div></div>';
+                    });
+                    var hasAssignedWaitingEmployee = workflows.some(function (step) { return step.is_waiting && step.assigned_employee; });
+                    $('#remindRequestAssigneesBtn').prop('disabled', !hasAssignedWaitingEmployee);
+                    $('#requestTypeWorkflowsModalBody').html(html + '</div>');
+                })
+                .fail(function () {
+                    $('#requestTypeWorkflowsModalBody').html('<div class="alert alert-danger mb-0">{{ __('تعذر تحميل مسار الطلب') }}</div>');
+                });
+        });
+
+        $(document).on('click', '#remindRequestAssigneesBtn', function () {
+            var $button = $(this);
+            var originalHtml = $button.html();
+            $button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>{{ __('جارٍ إرسال التذكير') }}');
+            $.ajax({
+                url: $button.data('url-template').replace('__REQUEST_ID__', encodeURIComponent($button.data('request-id'))),
+                type: 'POST',
+                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'), 'Accept': 'application/json' },
+                success: function (response) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: '{{ __('تم') }}', text: response.message || '{{ __('تم إرسال التذكير') }}' });
+                    }
+                },
+                error: function (xhr) {
+                    var message = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : '{{ __('تعذر إرسال التذكير') }}';
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __('تعذر الإرسال') }}', text: message });
+                    else alert(message);
+                },
+                complete: function () {
+                    $button.prop('disabled', false).html(originalHtml);
+                }
+            });
+        });
+
         $('#addRequestModal').off('show.bs.modal.requestCreate').on('show.bs.modal.requestCreate', function () {
             window.initMokalafSelect2({
                 prefix: p,
@@ -747,4 +984,5 @@
     });
 </script>
 @endsection
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush
 

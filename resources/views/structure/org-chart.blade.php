@@ -106,11 +106,8 @@
         }
 
         .org-chart-search {
-            position: fixed;
-            top: 74px;
-            left: var(--org-search-left, 12px);
-            width: var(--org-search-width, calc(100% - 24px));
-            z-index: 1050;
+            position: relative;
+            width: 100%;
             display: block !important;
             visibility: visible !important;
             opacity: 1;
@@ -564,10 +561,6 @@
         }
 
         @media (max-width: 575.98px) {
-            .org-chart-search {
-                top: 58px;
-            }
-
             .org-page-heading {
                 align-items: flex-start !important;
             }
@@ -1908,18 +1901,6 @@
             var searchInput = document.getElementById('orgChartSearch');
             var searchClear = document.getElementById('orgChartSearchClear');
             var searchResults = document.getElementById('orgChartSearchResults');
-            var searchSlot = document.querySelector('.org-chart-search-slot');
-            var searchBar = document.querySelector('.org-chart-search');
-
-            function syncSearchPosition() {
-                if (!searchSlot || !searchBar) return;
-                var slotRect = searchSlot.getBoundingClientRect();
-                searchBar.style.left = slotRect.left + 'px';
-                searchBar.style.width = slotRect.width + 'px';
-            }
-
-            syncSearchPosition();
-            window.addEventListener('resize', syncSearchPosition);
 
             var scale = 1;
             var minS = 0.2;

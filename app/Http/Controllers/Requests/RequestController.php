@@ -13,6 +13,7 @@ use App\Models\Mokalaf;
 use App\Models\Request as RequestModel;
 use App\Models\RequestAttachment;
 use App\Models\RequestPayment;
+use App\Models\RequestResponse;
 use App\Models\RequestStatus;
 use App\Models\RequestType;
 use App\Models\RequestWorkflow;
@@ -623,14 +624,27 @@ class RequestController extends Controller
     {
         $validated = $httpRequest->validate([
             'request_type_id' => 'required|exists:request_types,id',
+            'request_id' => 'nullable|integer|exists:requests,id',
         ]);
+
+        $assignedResponses = collect();
+        if (!empty($validated['request_id'])) {
+            abort_unless($httpRequest->user()->can('index requests'), 403);
+            $requestModel = RequestModel::findOrFail($validated['request_id']);
+            abort_unless((int) $requestModel->request_type_id === (int) $validated['request_type_id'], 404);
+            $assignedResponses = RequestResponse::with('assignedEmployee:id,name')
+                ->where('request_id', $requestModel->id)
+                ->where('response_type', 4)
+                ->get()
+                ->keyBy('workflow_id');
+        }
 
         $workflows = RequestWorkflow::where('request_type_id', $validated['request_type_id'])
             ->active()->ordered()->with(['section:id,name', 'department:id,name'])->get();
 
         return response()->json([
             'success' => true,
-            'workflows' => $workflows->map(function ($workflow) {
+            'workflows' => $workflows->map(function ($workflow) use ($assignedResponses) {
                 $employees = Employee::active()->whereHas('user')
                     ->with('section:id,name', 'department:id,name')
                     ->orderBy('name')->get(['id', 'name', 'section_id', 'department_id'])
@@ -649,6 +663,8 @@ class RequestController extends Controller
                     'step_order' => $workflow->step_order,
                     'name' => $workflow->name ?: 'الخطوة ' . $workflow->step_order,
                     'unit' => $workflow->section->name ?? $workflow->department->name ?? 'لم تحدد جهة',
+                    'assigned_employee' => $assignedResponses->get($workflow->id)?->assignedEmployee?->name,
+                    'is_waiting' => $assignedResponses->has($workflow->id),
                     'employees' => $employees->map(function ($employee) use ($workflow) {
                         $isInUnit = $workflow->section_id
                             ? (int) $employee->section_id === (int) $workflow->section_id

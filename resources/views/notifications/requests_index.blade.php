@@ -62,7 +62,7 @@
                                                 </span>
                                             @endif
                                             <div>
-                                                <a href="{{ $notification->link ?? '#' }}" class="text-dark-75 font-weight-bolder text-hover-primary">
+                                                <a href="{{ route('notifications.open', ['id' => $notification->id], false) }}" class="text-dark-75 font-weight-bolder text-hover-primary">
                                                     {{ $notification->title ?? $notification->message ?? 'إشعار' }}
                                                 </a>
                                                 <br>

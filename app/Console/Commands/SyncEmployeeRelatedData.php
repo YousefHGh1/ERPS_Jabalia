@@ -17,6 +17,9 @@ class SyncEmployeeRelatedData extends Command
      */
     protected $signature = 'employee:sync-related-data
                             {--employee-id= : Sync a single employee by ID}
+                            {--dependent-status-only : Sync data for existing dependents only; do not create missing dependents}
+                            {--deceased-status-only : Legacy alias for dependent-status-only synchronization}
+                            {--social-status-only : Legacy alias for dependent-status-only synchronization}
                             {--skip-dependents : Skip syncing dependents (uses external citizen API)}
                             {--only-job-history : Only sync job history}';
 
@@ -36,9 +39,14 @@ class SyncEmployeeRelatedData extends Command
         activity()->disableLogging();
 
         $controller = app(EmployeeJobInfoController::class);
+        $dependentStatusOnly = (bool) (
+            $this->option('dependent-status-only')
+            || $this->option('deceased-status-only')
+            || $this->option('social-status-only')
+        );
 
         $query = Employee::query()
-            ->whereHas('EmployeeJobInfo')
+            ->when(! $dependentStatusOnly, fn ($employees) => $employees->whereHas('EmployeeJobInfo'))
             ->with(['EmployeeJobInfo']);
 
         if ($this->option('employee-id')) {
@@ -53,7 +61,7 @@ class SyncEmployeeRelatedData extends Command
         }
 
         $syncDependents = ! ($this->option('skip-dependents') || $this->option('only-job-history'));
-        $syncJobHistory = true;
+        $syncJobHistory = ! $dependentStatusOnly;
 
         if ($syncDependents) {
             $this->warn('Dependents sync uses the external citizen API and may be slow.');
@@ -64,20 +72,22 @@ class SyncEmployeeRelatedData extends Command
         $processed = 0;
         $failed = 0;
 
-        $query->chunk(50, function ($employees) use ($controller, $syncDependents, $syncJobHistory, $total, &$processed, &$failed) {
+        $query->chunk(50, function ($employees) use ($controller, $syncDependents, $syncJobHistory, $dependentStatusOnly, $total, &$processed, &$failed) {
             foreach ($employees as $employee) {
                 $processed++;
 
                 try {
                     if ($syncDependents) {
-                        $controller->createDependentsIfMissing($employee);
+                        $controller->createDependentsIfMissing($employee, $dependentStatusOnly);
                     }
 
                     if ($syncJobHistory) {
                         $controller->createJobHistoryIfMissing($employee);
                     }
 
-                    $controller->createUserIfMissing($employee);
+                    if (! $dependentStatusOnly) {
+                        $controller->createUserIfMissing($employee);
+                    }
                 } catch (\Throwable $e) {
                     $failed++;
                     Log::warning("employee:sync-related-data failed for employee", [

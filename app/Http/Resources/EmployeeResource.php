@@ -22,6 +22,8 @@ class EmployeeResource extends JsonResource
             'email' => $this->email,
             'gender' => $this->gender,
             'status' => $this->status,
+            'is_deceased' => $this->is_deceased,
+            'life_status' => $this->life_status,
             'address' => $this->address,
             'mobile' => $this->mobile,
             'birthdate' => $this->birthdate,

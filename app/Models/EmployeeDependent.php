@@ -18,6 +18,7 @@ class EmployeeDependent extends Model
 
     protected $casts = [
         'deleted_at' => 'datetime',
+        'is_deceased' => 'boolean',
     ];
     protected $guarded = [];
     

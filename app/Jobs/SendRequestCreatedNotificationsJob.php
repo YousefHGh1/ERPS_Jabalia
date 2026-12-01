@@ -39,7 +39,7 @@ class SendRequestCreatedNotificationsJob implements ShouldQueue
         $message = $this->resendReminder
             ? "تذكير: لا يزال لديك طلب رقم {$request->id} ({$requestTypeName}) بحاجة إلى الرد. يرجى مراجعته في بريد الطلبات."
             : "تم إسناد طلب جديد رقم: {$request->id} ({$requestTypeName}) إليك - يرجى مراجعته في بريد الطلبات";
-        $link = route('requests.mail.waiting');
+        $link = route('requests.mail.waiting', [], false);
 
         $responses = RequestResponse::with('assignedEmployee.user')
             ->where('request_id', $request->id)

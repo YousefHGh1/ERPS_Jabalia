@@ -31,7 +31,8 @@ class Notification extends Model
     ];
 
     /**
-     * تحويل رابط التنبيه ليظهر دائماً على دومين APP_URL.
+     * Notification destinations are app routes. Keep only their path so a
+     * stale absolute URL from another environment cannot send users away.
      */
     public function getLinkAttribute($value): ?string
     {
@@ -39,26 +40,20 @@ class Notification extends Model
             return $value;
         }
 
-        $appUrl = rtrim((string) config('app.url'), '/');
-
         if (str_starts_with($value, '/')) {
-            return $appUrl . $value;
+            return $value;
         }
 
         $parsed = parse_url($value);
         if (is_array($parsed) && isset($parsed['host'])) {
-            $host = strtolower((string) $parsed['host']);
-            if (in_array($host, ['127.0.0.1', 'localhost'], true)) {
-                $path = $parsed['path'] ?? '/';
-                $query = isset($parsed['query']) ? ('?' . $parsed['query']) : '';
-                $fragment = isset($parsed['fragment']) ? ('#' . $parsed['fragment']) : '';
-                return $appUrl . $path . $query . $fragment;
-            }
+            $path = $parsed['path'] ?? '/';
+            $query = isset($parsed['query']) ? ('?' . $parsed['query']) : '';
+            $fragment = isset($parsed['fragment']) ? ('#' . $parsed['fragment']) : '';
 
-            return $value;
+            return $path . $query . $fragment;
         }
 
-        return $appUrl . '/' . ltrim($value, '/');
+        return '/' . ltrim($value, '/');
     }
 
     /**

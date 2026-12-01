@@ -14,7 +14,7 @@
     @endsection
 
     @section('content')
-        <div class="container-fluid">
+        <div class="container-fluid portal-dashboard">
             {{-- ترويسة الصفحة — موحّدة مع هوية القسم --}}
             <x-page-header
                 title="{{ __('البوابة الشخصية') }}"
@@ -22,14 +22,6 @@
                 icon="fa-user-circle"
                 module="administrative"
             >
-                <x-slot name="actions">
-                    <a href="{{ route('employee.calendar') }}" class="btn btn-primary font-weight-bolder mr-2">
-                        <i class="fa fa-calendar-alt"></i> تقويم الحضور
-                    </a>
-                    <a href="{{ route('employee.requests') }}" class="btn btn-success font-weight-bolder">
-                        <i class="fa fa-paper-plane"></i> طلباتي
-                    </a>
-                </x-slot>
             </x-page-header>
 
             {{-- بطاقة تعريف الموظف — Hero --}}
@@ -52,8 +44,11 @@
                         @endif
                     </div>
                     <div class="d-flex flex-column flex-grow-1">
-                        <span class="text-dark font-weight-bolder font-size-h3 mb-1">{{ $employee->name }}</span>
-                        <span class="text-muted font-weight-bold font-size-lg mb-2">{{ $employee->job->name ?? '---' }}</span>
+                        <span class="portal-employee-name font-weight-bolder mb-1">{{ $employee->name }}</span>
+                        <span class="portal-employee-job font-weight-bold mb-3">{{ $employee->job->name ?? '---' }}</span>
+                        <span class="label label-inline {{ $employee->is_deceased ? 'label-light-danger' : ($employee->is_deceased === false ? 'label-light-success' : 'label-light-secondary') }} mb-3 align-self-start">
+                            {{ $employee->life_status ?: ($employee->is_deceased === true ? 'متوفى' : ($employee->is_deceased === false ? 'على قيد الحياة' : 'حالة الحياة غير متوفرة')) }}
+                        </span>
                         <div class="d-flex flex-wrap" style="gap: 6px;">
                             <span class="label label-lg label-light-primary label-inline font-weight-bolder">
                                 <i class="fa fa-building mr-1"></i>
@@ -67,7 +62,7 @@
                             @endif
                         </div>
                     </div>
-                    <div class="d-flex flex-column mt-4 mt-md-0 text-md-left" style="gap: 8px;">
+                    <div class="portal-employee-meta d-flex flex-column mt-4 mt-md-0 text-md-left" style="gap: 8px;">
                         <span class="text-muted font-weight-bold font-size-sm">
                             <i class="fa fa-id-badge text-primary mr-1"></i>
                             الرقم الوظيفي:
@@ -81,13 +76,13 @@
                 </div>
                 <div class="card-footer d-flex flex-column flex-md-row" style="gap: 10px;">
                     <a href="{{ route('employee.calendar') }}" class="portal-quick-link flex-fill">
-                        <span class="portal-quick-icon" style="background: linear-gradient(135deg, #3699FF, #1BC5BD);">
+                        <span class="portal-quick-icon" style="background: linear-gradient(135deg, #0a7bbd, #00a0e0);">
                             <i class="fa fa-calendar-alt"></i>
                         </span>
                         تقويم الحضور الشهري
                     </a>
                     <a href="{{ route('employee.requests') }}" class="portal-quick-link flex-fill">
-                        <span class="portal-quick-icon" style="background: linear-gradient(135deg, #8950FC, #E4E6EF);">
+                        <span class="portal-quick-icon" style="background: linear-gradient(135deg, #d9a441, #e0902f);">
                             <i class="fa fa-paper-plane"></i>
                         </span>
                         طلباتي (إجازات وأذونات)
@@ -95,6 +90,10 @@
                 </div>
             </div>
 
+            <div class="portal-section-heading">
+                <span class="portal-section-icon"><i class="fa fa-chart-pie"></i></span>
+                <div><h2>ملخص الحضور</h2><p>نظرة سريعة على دوامك خلال الفترة الحالية</p></div>
+            </div>
             {{-- STATS_NEW --}}
             <div class="row">
                 <div class="col-xl-3 col-md-6 mb-5">
@@ -142,6 +141,10 @@
             </div>
 
 
+            <div class="portal-section-heading mt-2">
+                <span class="portal-section-icon is-gold"><i class="fa fa-user-clock"></i></span>
+                <div><h2>نشاط الحساب</h2><p>ملخص استخدامك للنظام وساعات العمل</p></div>
+            </div>
             {{-- إحصائيات الدخول للنظام --}}
             <div class="row">
                 <div class="col-xl-4 col-md-6 mb-5">
@@ -410,6 +413,10 @@
                         return;
                     }
 
+                    var darkMode = document.body.classList.contains('dashboard-dark') || document.body.classList.contains('app-theme-dark');
+                    var chartText = darkMode ? '#9fb6c9' : '#546b7e';
+                    var chartGrid = darkMode ? '#1f3650' : '#dde7ee';
+
                     var options = {
                         series: [{
                             name: 'دقائق التأخير',
@@ -419,18 +426,22 @@
                             type: 'area',
                             height: 280,
                             fontFamily: 'Cairo, sans-serif',
-                            toolbar: { show: false }
+                            toolbar: { show: false },
+                            background: 'transparent',
+                            foreColor: chartText
                         },
                         dataLabels: { enabled: false },
                         stroke: { curve: 'smooth', width: 3 },
                         xaxis: {
                             categories: {!! json_encode($chart_data->pluck('date')) !!},
                             axisBorder: { show: false },
-                            axisTicks: { show: false }
+                            axisTicks: { show: false },
+                            labels: { style: { colors: chartText, fontFamily: 'Cairo, sans-serif' } }
                         },
                         yaxis: {
-                            labels: { style: { colors: '#7E8299' } }
+                            labels: { style: { colors: chartText, fontFamily: 'Cairo, sans-serif' } }
                         },
+                        grid: { borderColor: chartGrid, strokeDashArray: 4 },
                         fill: {
                             type: 'gradient',
                             gradient: {
@@ -440,9 +451,9 @@
                                 stops: [0, 90, 100]
                             }
                         },
-                        colors: ['#F64E60'],
+                        colors: [darkMode ? '#ff7a63' : '#c2381f'],
                         noData: { text: 'لا توجد بيانات لعرضها', align: 'center', verticalAlign: 'middle' },
-                        tooltip: { theme: 'light', y: { title: { formatter: function () { return 'دقائق التأخير:'; } } } }
+                        tooltip: { theme: darkMode ? 'dark' : 'light', y: { title: { formatter: function () { return 'دقائق التأخير:'; } } } }
                     };
 
                     var chart = new Apex(element, options);

@@ -13,12 +13,14 @@ class Employee extends Model
     // use Auditable;
 
     protected $fillable = ['czn_id', 'emp_number', 'name', 'email', 'gender', 'status', 'address', 'mobile',
-        'birthdate', 'birthplace', 'salary', 'department_id', 'section_id', 'branch_id', 'place_of_work', 'job_id'];
+        'birthdate', 'birthplace', 'salary', 'department_id', 'section_id', 'branch_id', 'place_of_work', 'job_id',
+        'is_deceased', 'life_status'];
 
     protected $casts = [
         'deleted_at' => 'datetime',
         'czn_id'     => 'string',
         'mobile'     => 'string',
+        'is_deceased' => 'boolean',
     ];
 
     public function scopeVisibleTo($query, $user = null)

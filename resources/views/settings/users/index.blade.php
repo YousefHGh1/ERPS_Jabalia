@@ -62,7 +62,7 @@
                 </div>
 
                 @can('index users')
-                    <form method="GET" class="mb-4">
+                    <form method="GET" action="{{ route(config('permission_ui.route_name_prefix') . 'users.index') }}" class="mb-4" data-live-filter data-live-target="#users-results">
                         <div class="row align-items-center">
                             <div class="col-md-3">
                                 <div class="input-icon">
@@ -114,6 +114,7 @@
 
             <div class="card-body p-0 pt-0">
                 @can('index users')
+                    <div id="users-results">
                     <div class="table-responsive">
                         <table class="table settings-table table-head-custom table-vertical-center">
                             <thead>
@@ -207,6 +208,7 @@
                             {{ $users->withQueryString()->links('pagination::bootstrap-4') }}
                         </div>
                     @endif
+                    </div>
                 @endcan
             </div>
         </div>
@@ -280,3 +282,4 @@
         });
     </script>
 @endsection
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush

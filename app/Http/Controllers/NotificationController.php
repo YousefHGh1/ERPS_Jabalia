@@ -56,6 +56,21 @@ class NotificationController extends Controller
         return back();
     }
 
+    /** Open a notification through this host, then follow its in-app path. */
+    public function open($id)
+    {
+        $notification = Auth::user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+        $this->forgetNotificationsCache();
+
+        $target = $notification->link;
+        if (! is_string($target) || ! str_starts_with($target, '/') || str_starts_with($target, '//')) {
+            return redirect()->route('notifications.index');
+        }
+
+        return redirect()->to($target);
+    }
+
     public function markAllAsRead()
     {
         Auth::user()->notifications()->where('is_read', false)->update([
@@ -108,7 +123,7 @@ class NotificationController extends Controller
                 'id' => $n->id,
                 'title' => $n->title,
                 'message' => $n->message,
-                'link' => $n->link,
+                'link' => route('notifications.open', ['id' => $n->id], false),
                 'icon' => $n->icon,
                 'created_at_human' => $n->created_at->diffForHumans(),
             ]),

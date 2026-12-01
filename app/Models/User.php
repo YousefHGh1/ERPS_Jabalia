@@ -57,7 +57,7 @@ class User extends Authenticatable
     {
         return [
             'name', 'email', 'mobile', 'employee_id', 'employee_number',
-            'theme', 'language', 'font_size', 'avatar',
+            'theme', 'language', 'font_size', 'layout', 'avatar',
             'email_notifications', 'system_notifications', 'sms_notifications',
         ];
     }

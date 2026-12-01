@@ -9,13 +9,35 @@
     $moduleKey = module_theme_key();
     $moduleClass = module_theme_class($moduleKey);
     $moduleStyleVars = module_theme_style_vars($moduleKey);
+    // ثيم التخطيط (Layout Theme): القيمة المحفوظة في قاعدة البيانات لها الأولوية على localStorage
+    $validLayouts = ['sidebar', 'topbar', 'mini', 'light', 'compact', 'floating'];
+    $serverLayout = auth()->check() ? (auth()->user()->layout ?? null) : null;
+    $currentLayout = in_array($serverLayout, $validLayouts, true) ? $serverLayout : 'sidebar';
+    $layoutFromServer = in_array($serverLayout, $validLayouts, true) ? '1' : '0';
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $appearanceLocale }}" dir="{{ $appearanceDir }}">
+<html lang="{{ $appearanceLocale }}" dir="{{ $appearanceDir }}" data-layout="{{ $currentLayout }}"
+    data-layout-server="{{ $layoutFromServer }}">
 <!--begin::Head-->
 
 <head>
     @include('layout.head')
+    <!-- منع الوميض: قراءة الثيم قبل تحميل CSS (localStorage فقط إذا لم يوجد اختيار محفوظ في قاعدة البيانات) -->
+    <script>
+        (function () {
+            try {
+                var r = document.documentElement;
+                if (r.getAttribute('data-layout-server') !== '1') {
+                    var s = localStorage.getItem('erp_layout');
+                    if (s && ['sidebar', 'topbar', 'mini', 'light', 'compact', 'floating'].indexOf(s) > -1) {
+                        r.setAttribute('data-layout', s);
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <!-- ملف ثيمات التخطيط -->
+    <link rel="stylesheet" href="{{ asset('css/layout-themes.css') }}?v={{ @filemtime(public_path('css/layout-themes.css')) }}">
 </head>
 
 
@@ -35,8 +57,13 @@
                     document.body.classList.remove('app-theme-dark', 'dashboard-dark');
                 }
             } catch (e) {}
+            // ثيم "مصغرة" يعتمد على كلاس Metronic الأصلي aside-minimize
+            if (document.documentElement.getAttribute('data-layout') === 'mini') {
+                document.body.classList.add('aside-minimize');
+            }
         })();
     </script>
+    <a href="#kt_content" class="ui-skip-link">{{ __('تخطي إلى المحتوى') }}</a>
     <!--begin::Main-->
     <!--begin::Header Mobile-->
     <div id="kt_header_mobile" class="header-mobile align-items-center header-mobile-fixed">
@@ -52,12 +79,17 @@
         <!--begin::Toolbar-->
         <div class="d-flex align-items-center">
             <!--begin::Aside Mobile Toggle-->
-            <button class="p-0 btn burger-icon burger-icon-left" id="kt_aside_mobile_toggle">
+            <button class="p-0 btn burger-icon burger-icon-left mobile-toolbar-button mobile-menu-button" id="kt_aside_mobile_toggle"
+                type="button" aria-label="{{ __('فتح القائمة الجانبية') }}"
+                aria-controls="kt_aside" aria-expanded="false">
                 <span></span>
             </button>
             <!--end::Aside Mobile Toggle-->
             <!--begin::Topbar Mobile Toggle-->
-            <button class="p-0 ml-2 btn btn-hover-text-primary" id="kt_header_mobile_topbar_toggle">
+            <button class="p-0 btn btn-hover-text-primary mobile-toolbar-button mobile-profile-button"
+                id="kt_header_mobile_topbar_toggle" type="button"
+                aria-label="{{ __('الملف الشخصي') }}" title="{{ __('الملف الشخصي') }}"
+                aria-controls="kt_quick_user" aria-haspopup="true">
                 <span class="svg-icon svg-icon-xl">
                     <!--begin::Svg Icon | path:assets/media/svg/icons/General/User.svg-->
                     <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24px"
@@ -78,6 +110,12 @@
             <!--end::Topbar Mobile Toggle-->
         </div>
         <!--end::Toolbar-->
+        <div class="app-page-heading mobile-header-page-heading" aria-label="{{ __('مسار الصفحة') }}">
+            <h5>@yield('page_title')</h5>
+            <span class="app-heading-sep" aria-hidden="true"></span>
+            <span class="app-crumb">@yield('sub_main')</span>
+            <a href="{{ url()->current() }}" class="app-crumb-current">@yield('sub_title')</a>
+        </div>
     </div>
     <!--end::Header Mobile-->
     <div class="d-flex flex-column flex-root">

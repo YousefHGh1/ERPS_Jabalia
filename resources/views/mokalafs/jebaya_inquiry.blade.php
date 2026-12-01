@@ -17,12 +17,13 @@
                 </h3>
             </div>
             <div class="card-body pt-0">
-                <form method="GET" action="{{ route('collection.inquiry') }}" class="row align-items-end">
+                <form id="collection-inquiry-form" method="GET" action="{{ route('collection.inquiry') }}" class="row align-items-end">
                     <div class="col-md-3 mb-3">
                         <label class="font-weight-bold text-dark">نوع البحث</label>
-                        <select name="search_type" class="form-control form-control-solid">
+                        <select id="collection-inquiry-type" name="search_type" class="form-control form-control-solid">
                             <option value="all" {{ $search_type === 'all' || $search_type === '' ? 'selected' : '' }}>الكل (بحث عام)</option>
                             <option value="name" {{ $search_type === 'name' ? 'selected' : '' }}>الاسم</option>
+                            <option value="identity" {{ $search_type === 'identity' ? 'selected' : '' }}>رقم الهوية</option>
                             <option value="mobile" {{ $search_type === 'mobile' ? 'selected' : '' }}>رقم الجوال</option>
                             <option value="voucher" {{ $search_type === 'voucher' ? 'selected' : '' }}>رقم السند</option>
                             <option value="agreement" {{ $search_type === 'agreement' ? 'selected' : '' }}>رقم الاشتراك</option>
@@ -30,127 +31,165 @@
                     </div>
                     <div class="col-md-7 mb-6">
                         <label class="font-weight-bold text-dark">البحث</label>
-                        <input type="text" name="search" value="{{ $search }}"
+                        <input id="collection-inquiry-search" type="text" name="search" value="{{ $search }}" autocomplete="off" aria-controls="collection-inquiry-results"
                             class="form-control form-control-solid"
-                            placeholder="أدخل الاسم أو رقم الجوال أو رقم السند أو رقم الاشتراك">
+                            placeholder="أدخل الاسم أو رقم الهوية أو رقم الجوال أو رقم السند أو رقم الاشتراك">
                         <span class="form-text text-muted">
                             <i class="fas fa-info-circle mr-1"></i>
                             البحث بالاسم لا يتأثر باختلاف الحروف (أ/إ/آ = ا، ة = ه، ى = ي) .
                         </span>
                     </div>
                     <div class="col-md-2 mb-3 text-left">
-                        <button class="btn btn-primary font-weight-bolder">
+                        <button type="submit" class="btn btn-primary font-weight-bolder">
                             <i class="fas fa-search"></i> استعلام
                         </button>
-                        @if ($search !== '')
-                            <a href="{{ route('collection.inquiry.print', ['search' => $search, 'search_type' => $search_type]) }}" target="_blank"
-                                class="btn btn-light-success font-weight-bolder mr-2">
-                                <i class="fas fa-print"></i> طباعة
-                            </a>
-                        @endif
+                        <a id="collection-inquiry-print" data-base-url="{{ route('collection.inquiry.print') }}" href="{{ route('collection.inquiry.print', ['search' => $search, 'search_type' => $search_type]) }}" target="_blank"
+                            class="btn btn-light-success font-weight-bolder mr-2 {{ $search === '' ? 'd-none' : '' }}" aria-label="طباعة نتائج الاستعلام">
+                            <i class="fas fa-print"></i> طباعة
+                        </a>
                     </div>
                 </form>
             </div>
         </div>
 
-        @if ($search !== '')
-            <div class="row">
-                <div class="col-md-6 col-lg-3 mb-4">
-                    <div class="card card-custom gutter-b shadow-sm border-0 bg-light-primary">
-                        <div class="card-body text-center py-5">
-                            <div class="text-muted font-weight-bold">عدد الفواتير</div>
-                            <div class="font-size-h2 font-weight-bolder text-primary">{{ $totals['count'] }}</div>
-                        </div>
-                    </div>
+        <div id="collection-inquiry-loading" class="text-center text-muted py-4 d-none" role="status" aria-live="polite">
+            <span class="spinner-border spinner-border-sm ml-2" aria-hidden="true"></span> جارٍ البحث عن الفواتير...
+        </div>
+        <div id="collection-inquiry-results" aria-live="polite" aria-busy="false">
+            @if ($search !== '')
+                @include('mokalafs.partials.jebaya_inquiry_results', compact('search', 'invoices', 'totals'))
+            @else
+                <div class="alert alert-light-info border-0 mb-0">
+                    <i class="fas fa-keyboard ml-2"></i> ابدأ الكتابة لعرض نتائج الاستعلام مباشرة.
                 </div>
-                <div class="col-md-6 col-lg-3 mb-4">
-                    <div class="card card-custom gutter-b shadow-sm border-0 bg-light-warning">
-                        <div class="card-body text-center py-5">
-                            <div class="text-muted font-weight-bold">إجمالي المستحق</div>
-                            <div class="font-size-h2 font-weight-bolder text-warning">{{ number_format($totals['amt'], 2) }}
-                                ₪</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6 col-lg-3 mb-4">
-                    <div class="card card-custom gutter-b shadow-sm border-0 bg-light-info">
-                        <div class="card-body text-center py-5">
-                            <div class="text-muted font-weight-bold">صافي المستحق</div>
-                            <div class="font-size-h2 font-weight-bolder text-info">{{ number_format($totals['net'], 2) }} ₪
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6 col-lg-3 mb-4">
-                    <div class="card card-custom gutter-b shadow-sm border-0 bg-light-danger">
-                        <div class="card-body text-center py-5">
-                            <div class="text-muted font-weight-bold">المتأخرات</div>
-                            <div class="font-size-h2 font-weight-bolder text-danger">{{ number_format($totals['late'], 2) }}
-                                ₪</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card card-custom gutter-b shadow-sm border-0">
-                <div class="card-header border-0 py-5">
-                    <h3 class="card-title font-weight-bolder text-dark">
-                        <i class="fas fa-file-invoice text-warning mr-2"></i> نتائج الاستعلام
-                        <span class="badge badge-warning ml-2">{{ $totals['count'] }}</span>
-                    </h3>
-                </div>
-                <div class="card-body pt-0">
-                    @if ($invoices->count() > 0)
-                        <div class="table-responsive">
-                            <table class="table table-head-custom table-vertical-center">
-                                <thead>
-                                    <tr>
-                                        <th>الاسم</th>
-                                        <th>اسم المنتفع</th>
-                                        <th>رقم الاشتراك</th>
-                                        <th class="text-center">المستحق</th>
-                                        <th class="text-center">الصافي</th>
-                                        <th class="text-center">المتأخرات</th>
-                                        <th class="text-center">الخصم</th>
-                                        <th class="text-center">إجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($invoices as $inv)
-                                        <tr>
-                                            <td>{{ $inv->arabic_name }}</td>
-                                            <td>{{ $inv->beneficiary_name ?? '-' }}</td>
-                                            <td>{{ $inv->agreement_id ?? '-' }}</td>
-                                            <td class="text-center">{{ number_format($inv->voucher_amt, 2) }}</td>
-                                            <td class="text-center">{{ number_format($inv->net_amt, 2) }}</td>
-                                            <td class="text-center">{{ number_format($inv->total_late, 2) }}</td>
-                                            <td class="text-center">{{ number_format($inv->auto_discount_ratio, 2) }}</td>
-                                            <td class="text-center">
-                                                <a href="{{ route('collection.inquiry.show', $inv->id) }}" target="_blank"
-                                                    class="btn btn-sm btn-light-primary font-weight-bolder">
-                                                    <i class="fas fa-print"></i> طباعة
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="mt-4">
-                            {{-- {{ $invoices->appends(['search' => $search])->links() }} --}}
-                            {!! $invoices->withQueryString()->links('pagination::bootstrap-5') !!}
-
-                        </div>
-                    @else
-                        <p class="text-muted mb-0">
-                            لا توجد فواتير جباية مطابقة للبحث.
-                            <span class="d-block mt-1 small">
-                                تحقق من تهجئة الاسم أو جرّب البحث بكلمة واحدة أو برقم السند / رقم الاشتراك.
-                            </span>
-                        </p>
-                    @endif
-                </div>
-            </div>
-        @endif
+            @endif
+        </div>
     </div>
+@endsection
+
+@push('css')
+    <style>
+        #collection-inquiry-results.is-loading { opacity: .55; pointer-events: none; }
+        #collection-inquiry-loading { min-height: 3rem; }
+    </style>
+@endpush
+
+@section('scripts')
+    <script>
+        $(function () {
+            var $form = $('#collection-inquiry-form');
+            var $search = $('#collection-inquiry-search');
+            var $type = $('#collection-inquiry-type');
+            var $results = $('#collection-inquiry-results');
+            var $loading = $('#collection-inquiry-loading');
+            var $print = $('#collection-inquiry-print');
+            var debounceTimer = null;
+            var activeRequest = null;
+
+            function makeUrl(search, type, page) {
+                var url = new URL($form.attr('action'), window.location.href);
+                if (search) url.searchParams.set('search', search);
+                if (type) url.searchParams.set('search_type', type);
+                if (page) url.searchParams.set('page', page);
+                return url;
+            }
+
+            function syncLinks(search, type, page, updateHistory) {
+                var url = makeUrl(search, type, page);
+                var printUrl = new URL($print.data('base-url'), window.location.href);
+                if (search) {
+                    printUrl.searchParams.set('search', search);
+                    printUrl.searchParams.set('search_type', type);
+                    $print.attr('href', printUrl.toString()).removeClass('d-none');
+                } else {
+                    $print.addClass('d-none');
+                }
+                if (updateHistory) window.history.replaceState({}, '', url.toString());
+            }
+
+            function clearResults(message, updateHistory) {
+                if (activeRequest) activeRequest.abort();
+                activeRequest = null;
+                $results.html('<div class="alert alert-light-info border-0 mb-0"><i class="fas fa-keyboard ml-2"></i>' + message + '</div>');
+                $results.attr('aria-busy', 'false').removeClass('is-loading');
+                $loading.addClass('d-none');
+                syncLinks('', $type.val(), null, updateHistory !== false);
+            }
+
+            function loadResults(rawSearch, options) {
+                options = options || {};
+                var search = $.trim(rawSearch || '');
+                var type = $type.val() || 'all';
+
+                if (!search) {
+                    clearResults('ابدأ الكتابة لعرض نتائج الاستعلام مباشرة.');
+                    return;
+                }
+                if (search.length < 2) {
+                    if (activeRequest) activeRequest.abort();
+                    $results.html('<div class="alert alert-light-info border-0 mb-0">اكتب حرفين على الأقل لبدء البحث.</div>');
+                    $results.attr('aria-busy', 'false').removeClass('is-loading');
+                    $loading.addClass('d-none');
+                    syncLinks(search, type, null, options.updateHistory !== false);
+                    return;
+                }
+
+                var requestUrl = options.url ? new URL(options.url, window.location.href) : makeUrl(search, type, options.page);
+                if (options.url) {
+                    requestUrl.searchParams.set('search', search);
+                    requestUrl.searchParams.set('search_type', type);
+                }
+                if (activeRequest) activeRequest.abort();
+                $results.addClass('is-loading').attr('aria-busy', 'true');
+                $loading.removeClass('d-none');
+                syncLinks(search, type, requestUrl.searchParams.get('page'), options.updateHistory !== false);
+
+                var request = $.ajax({
+                    url: requestUrl.toString(),
+                    method: 'GET',
+                    dataType: 'html',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+                });
+                activeRequest = request;
+                request.done(function (html) {
+                    $results.html(html).removeClass('is-loading').attr('aria-busy', 'false');
+                }).fail(function (xhr, status) {
+                    if (status === 'abort') return;
+                    $results.html('<div class="alert alert-danger mb-0">تعذر تحميل النتائج. حاول مرة أخرى.</div>').removeClass('is-loading').attr('aria-busy', 'false');
+                }).always(function () {
+                    if (activeRequest === request) $loading.addClass('d-none');
+                });
+            }
+
+            $form.on('submit', function (event) {
+                event.preventDefault();
+                clearTimeout(debounceTimer);
+                loadResults($search.val());
+            });
+
+            $search.on('input', function () {
+                var value = this.value;
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () { loadResults(value); }, 350);
+            });
+
+            $type.on('change', function () {
+                clearTimeout(debounceTimer);
+                loadResults($search.val());
+            });
+
+            $(document).on('click', '#collection-inquiry-results .pagination a', function (event) {
+                event.preventDefault();
+                loadResults($search.val(), { url: $(this).attr('href') });
+            });
+
+            window.addEventListener('popstate', function () {
+                var url = new URL(window.location.href);
+                $search.val(url.searchParams.get('search') || '');
+                $type.val(url.searchParams.get('search_type') || 'all');
+                if ($search.val()) loadResults($search.val(), { url: url.toString(), updateHistory: false });
+                else clearResults('ابدأ الكتابة لعرض نتائج الاستعلام مباشرة.', false);
+            });
+        });
+    </script>
 @endsection

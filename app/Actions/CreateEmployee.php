@@ -5,6 +5,7 @@ use App\Models\Employee;
 use App\Models\EmployeeDependent;
 use App\Models\EmployeeJobHistory;
 use App\Models\User;
+use App\Support\DependentLifeStatus;
 use Illuminate\Support\Facades\Hash;
 
 class CreateEmployee
@@ -97,6 +98,8 @@ class CreateEmployee
                 'gender'      => $relative['SEX'] ?? '',
                 'birth'       => $formattedDate,
                 'relation'    => $relative['RELATIVE_DESC'] ?? '',
+                'social_status' => $relative['SOCIAL_STATUS'] ?? $relative['SOCIAL_STATUS_DESC'] ?? $relative['social_status'] ?? $relative['socialStatus'] ?? $relative['SOCIALSTATUS'] ?? $relative['MARITAL_STATUS'] ?? $relative['marital_status'] ?? null,
+                'is_deceased' => DependentLifeStatus::fromCitizenRelative($relative),
                 'status'      => 'Active',
                 'employee_id' => $employee->id,
             ]);

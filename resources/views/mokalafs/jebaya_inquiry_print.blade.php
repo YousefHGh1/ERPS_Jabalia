@@ -175,6 +175,7 @@
             <tr>
                 <th>الاسم</th>
                 <th>اسم المنتفع</th>
+                <th>رقم الهوية</th>
                 <th>رقم الاشتراك</th>
                 <th>المستحق</th>
                 <th>الصافي</th>
@@ -187,6 +188,7 @@
                 <tr>
                     <td>{{ $inv->arabic_name }}</td>
                     <td>{{ $inv->beneficiary_name ?? '-' }}</td>
+                    <td>{{ $inv->identity_number ?? '-' }}</td>
                     <td>{{ $inv->agreement_id ?? '-' }}</td>
                     <td>{{ number_format($inv->voucher_amt ?? 0, 2) }}</td>
                     <td>{{ number_format($inv->net_amt ?? 0, 2) }}</td>
@@ -195,13 +197,13 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="empty-state">لا توجد فواتير مطابقة لهذا البحث</td>
+                    <td colspan="8" class="empty-state">لا توجد فواتير مطابقة لهذا البحث</td>
                 </tr>
             @endforelse
 
             @if (count($invoices))
                 <tr class="totals-row">
-                    <td colspan="3" class="totals-label">المجموع</td>
+                    <td colspan="4" class="totals-label">المجموع</td>
                     <td>{{ number_format($totals['amt'] ?? 0, 2) }}</td>
                     <td>{{ number_format($totals['net'] ?? 0, 2) }}</td>
                     <td>{{ number_format($totals['late'] ?? 0, 2) }}</td>

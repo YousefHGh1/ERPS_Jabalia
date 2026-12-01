@@ -7,6 +7,7 @@
 @section('page_title')
     {{ __('Legacy Engineering Files') }}
 @endsection
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush
 
 @section('sub_main')
     {{ __('home') }}
@@ -34,7 +35,7 @@
             <div class="card-body pt-7">
                 <div id="collapseLegacySearch" class="collapse show mb-7">
                     <div class="card card-body bg-light-o-50 border-0 shadow-none p-8">
-                        <form action="{{ route('legacy-engineering.index') }}" method="GET" class="form">
+                        <form action="{{ route('legacy-engineering.index') }}" method="GET" class="form" data-live-filter data-live-target="#legacy-engineering-results">
                             <div class="row align-items-end">
                                 <div class="col-md-3">
                                     <label
@@ -83,6 +84,7 @@
                     </div>
                 </div>
 
+                <div id="legacy-engineering-results">
                 <div class="table-responsive" data-responsive="true">
                     <table class="table table-head-custom table-vertical-center table-borderless">
                         <thead>
@@ -161,6 +163,7 @@
                 </div>
 
                 {!! $files->withQueryString()->links('pagination::bootstrap-5') !!}
+                </div>
             </div>
         </div>
     </div>

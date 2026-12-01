@@ -13,6 +13,7 @@ Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->grou
     Route::get('/requests/get-mokalaf-data', [RequestController::class, 'getMokalafData'])->name('requests.get-mokalaf-data');
     Route::get('/requests/get-eligible-employees', [RequestController::class, 'getEligibleEmployees'])->name('requests.get-eligible-employees');
     Route::get('/requests/request-type-workflows', [RequestController::class, 'getRequestTypeWorkflows'])->name('requests.request-type-workflows');
+    Route::post('/requests/{request}/remind-assignees', [\App\Http\Controllers\Requests\RequestWorkflowController::class, 'remindRequestAssignees'])->name('requests.remind-assignees');
     Route::get('/requests/search-all-employees', [RequestController::class, 'searchAllEmployees'])->name('requests.search-all-employees');
     Route::get('/requests/create', [RequestController::class, 'create'])->name('requests.create');
 

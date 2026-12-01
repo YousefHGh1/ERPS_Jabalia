@@ -7,6 +7,7 @@
 @section('page_title')
     {{ __('controll_panel') }}
 @endsection
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush
 @section('sub_main')
     {{ __('home') }}
 @endsection
@@ -77,7 +78,7 @@
 
             <div class="card-body pt-7">
                 @can('index permissions')
-                    <form method="GET" class="mb-4">
+                    <form method="GET" action="{{ route(config('permission_ui.route_name_prefix') . 'permissions.index') }}" class="mb-4" data-live-filter data-live-target="#permissions-results">
                         <div class="row align-items-center">
                             <div class="col-md-4">
                                 <div class="input-icon">
@@ -125,6 +126,7 @@
 
             <div class="card-body p-0 pt-0">
                 @can('index permissions')
+                    <div id="permissions-results">
                     <div class="table-responsive">
                         <table class="table settings-table table-head-custom table-vertical-center">
                             <thead>
@@ -198,6 +200,7 @@
                             {!! $permissions->withQueryString()->links('pagination::bootstrap-4') !!}
                         </div>
                     @endif
+                    </div>
                 @endcan
             </div>
         </div>

@@ -1,7 +1,9 @@
     <link href="{{ asset('assets/bg/favicon.png') }}" rel="icon" type="image/png" />
     {{-- PWA: نسخة موبايل — تثبيت التطبيق على الشاشة الرئيسية --}}
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <meta name="theme-color" content="#3699FF">
+    <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0d111d" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="{{ asset('assets/bg/favicon.png') }}">
@@ -25,6 +27,9 @@
     <meta name="description" content="بلدية جباليا النزلة - الشؤون الإدارية. نظام إدارة الخدمات والمرافق البلدية والطلبات والشكاوى.">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link rel="canonical" href="#">
+    @if (request()->routeIs('collection.*'))
+        <link rel="stylesheet" href="{{ asset('css/collection.css') }}?v={{ @filemtime(public_path('css/collection.css')) }}">
+    @endif
     <meta charset="utf-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {{-- title --}}
@@ -64,8 +69,20 @@
     <link rel="stylesheet" href="{{ asset('assets/css/admin-dashboard.css') }}">
     {{-- أنماط بوابة الموظف --}}
     <link rel="stylesheet" href="{{ asset('assets/css/employee-portal.css') }}">
+    {{-- طبقة تحسين التصميم الموحّدة — يجب أن تبقى آخر ملف أنماط (قبل @yield('css')) --}}
+    <link rel="stylesheet" href="{{ asset('assets/css/ui-refresh.css') }}?v={{ @filemtime(public_path('assets/css/ui-refresh.css')) }}">
     @yield('css')
     @stack('css')
+    <style>
+        /* Active state for layout theme buttons */
+        [data-layout-option].active {
+            background-color: rgba(54, 153, 255, 0.1) !important;
+            color: var(--primary-color) !important;
+        }
+        [data-layout-option].active .svg-icon {
+            color: var(--primary-color) !important;
+        }
+    </style>
     <style>
         /* Global fix for modal shaking/jittering */
         .modal.fade .modal-dialog {

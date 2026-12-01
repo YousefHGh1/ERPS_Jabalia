@@ -110,8 +110,10 @@ Route::middleware(config('permission_ui.middleware'))->group(function () {
 });
 
 Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->group(function () {
+    require __DIR__ . '/collection.php';
     Route::get('/', [HomeController::class, 'index'])->name('home.index');
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::get('/home/stats', [HomeController::class, 'stats'])->name('home.stats');
 
     // User Guide Route
     Route::get('/user-guide', function () {
@@ -213,6 +215,7 @@ Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->grou
     Route::resource('/branches', BranchController::class);
     Route::get('/employees_export', [EmployeeController::class, 'export'])->name('employees.export');
     Route::get('/tawjihi-export', [EmployeeController::class, 'exportTawjihiDependents'])->name('tawjihi.export');
+    Route::post('/employees/sync-citizen-data', [EmployeeController::class, 'syncCitizenDataChunk'])->name('employees.sync-citizen-data');
     Route::resource('/employees', EmployeeController::class)->except(['create', 'edit']);
     Route::post('/employees/import', [EmployeeController::class, 'importEmployee'])->name('employees.import');
     Route::resource('/attachments', AttachmentController::class);
@@ -246,6 +249,7 @@ Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->grou
 
     // Notifications Routes (موحّدة - أسماء kebab-case)
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/{id}/mark-read', [NotificationController::class, 'markAsRead'])->name('notifications.mark-read');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
     Route::get('/notifications/latest', [NotificationController::class, 'getLatest'])->name('notifications.latest');

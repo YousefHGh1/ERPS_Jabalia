@@ -70,7 +70,7 @@
 
             <div class="card-body pt-7">
                 @can('index roles')
-                    <form method="GET" class="mb-4">
+                    <form method="GET" action="{{ route(config('permission_ui.route_name_prefix') . 'roles.index') }}" class="mb-4" data-live-filter data-live-target="#roles-results">
                         <div class="row align-items-center">
                             <div class="col-md-4">
                                 <div class="input-icon">
@@ -112,6 +112,7 @@
 
             <div class="card-body p-0 pt-0">
                 @can('index roles')
+                    <div id="roles-results">
                     <div class="row">
                         @forelse($roles as $role)
                             <div class="col-xl-4 col-lg-6 col-md-12 mb-6">
@@ -235,6 +236,7 @@
                             {!! $roles->withQueryString()->links('pagination::bootstrap-4') !!}
                         </div>
                     @endif
+                    </div>
                 @endcan
             </div>
         </div>
@@ -392,3 +394,4 @@
 }
 </style>
 @endpush
+@push('js')<script src="{{ asset('js/live-filter.js') }}"></script>@endpush

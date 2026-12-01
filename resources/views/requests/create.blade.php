@@ -16,6 +16,18 @@
 
 @section('content')
     <div class="container-fluid request-create-page">
+        <x-page-header
+            :title="__('إضافة طلب جديد')"
+            :subtitle="__('أدخل بيانات الطلب والمكلف، ثم احفظ لمتابعة الإجراء')"
+            icon="fa-file-circle-plus"
+        >
+            <x-slot name="actions">
+                <a href="{{ route('requests.index') }}" class="btn btn-light-primary font-weight-bold">
+                    <i class="fas fa-arrow-right"></i> {{ __('العودة إلى الطلبات') }}
+                </a>
+            </x-slot>
+        </x-page-header>
+
         <!-- Search Section -->
         <div class="row">
             <div class="col-md-12">
@@ -500,6 +512,169 @@
             padding: 0.75rem 1rem;
         }
 
+        /* Visual refinement for the full-page create flow; form behavior stays unchanged. */
+        .request-create-page {
+            --create-ink: var(--ui-text, #1c2d3b);
+            --create-muted: var(--ui-muted, #687b88);
+            --create-line: var(--ui-line, #e2e9eb);
+            --create-surface: var(--ui-surface, #fff);
+            --create-soft: var(--ui-surface-2, #f4f8f7);
+            --create-accent: #187b6c;
+            padding-bottom: 1.5rem;
+        }
+
+        .request-create-page .view-page-header {
+            margin-bottom: 1.15rem;
+            border-radius: 14px;
+        }
+
+        .request-create-page .request-search-card,
+        .request-create-page .request-main-card,
+        .request-create-page .request-address-card {
+            overflow: hidden;
+            border: 1px solid var(--create-line) !important;
+            border-radius: 15px;
+            background: var(--create-surface);
+            box-shadow: 0 5px 18px rgba(25, 58, 58, .055);
+        }
+
+        .request-create-page .request-search-card {
+            margin-bottom: 1rem !important;
+            border-inline-start: 3px solid #55a890 !important;
+        }
+
+        .request-create-page .request-search-card .card-body {
+            padding: 1.15rem 1.25rem;
+            background: linear-gradient(110deg, var(--create-soft), var(--create-surface) 60%);
+        }
+
+        .request-create-page .request-search-card label,
+        .request-create-page .request-main-card label,
+        .request-create-page .request-address-card label {
+            display: block;
+            margin-bottom: .45rem;
+            color: var(--create-ink);
+            font-size: .84rem;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .request-create-page .request-search-card .form-control,
+        .request-create-page .request-main-card .form-control,
+        .request-create-page .request-address-card .form-control,
+        .request-create-page .select2-container--default .select2-selection--single {
+            min-height: 42px;
+            height: auto;
+            padding: .55rem .75rem;
+            border: 1px solid var(--create-line);
+            border-radius: 9px;
+            background-color: var(--create-surface);
+            color: var(--create-ink);
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+
+        .request-create-page .request-search-card .form-control:focus,
+        .request-create-page .request-main-card .form-control:focus,
+        .request-create-page .request-address-card .form-control:focus,
+        .request-create-page .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #52a995;
+            outline: 0;
+            box-shadow: 0 0 0 3px rgba(31, 133, 111, .13);
+        }
+
+        .request-create-page .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-inline: 0;
+            line-height: 28px;
+            color: var(--create-ink);
+        }
+
+        .request-create-page .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 40px;
+        }
+
+        .request-create-page .request-main-card,
+        .request-create-page .request-address-card {
+            height: calc(100% - 1rem);
+            margin-bottom: 1rem !important;
+        }
+
+        .request-create-page .request-main-card .card-body,
+        .request-create-page .request-address-card .card-body {
+            padding: clamp(1rem, 1.8vw, 1.5rem);
+        }
+
+        .request-create-page .request-main-card .form-group,
+        .request-create-page .request-address-card .form-group {
+            margin-bottom: .9rem;
+        }
+
+        .request-create-page .request-address-card .card-header {
+            min-height: 58px;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--create-line);
+            background: linear-gradient(90deg, var(--create-soft), var(--create-surface));
+        }
+
+        .request-create-page .request-address-card .card-title {
+            margin: 0;
+            color: var(--create-ink);
+            font-size: .98rem;
+            font-weight: 800;
+        }
+
+        .request-create-page #request-workflow-steps {
+            padding: .85rem;
+            border: 1px dashed #c8dcda;
+            border-radius: 10px;
+            background: var(--create-soft);
+        }
+
+        .request-create-page #request-workflow-steps .list-group-item {
+            border-color: var(--create-line);
+            background: var(--create-surface);
+        }
+
+        .request-create-page #request_text {
+            min-height: 48px;
+            border-inline-start: 3px solid #52a995;
+            background: var(--create-soft);
+            font-size: .98rem;
+            font-weight: 600;
+        }
+
+        .request-create-page .request-main-card .card-footer {
+            display: flex;
+            justify-content: flex-start;
+            gap: .65rem;
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--create-line);
+            background: var(--create-soft);
+        }
+
+        .request-create-page .request-main-card .card-footer .btn {
+            min-height: 42px;
+            padding-inline: 1.15rem;
+            border-radius: 9px;
+            font-weight: 700;
+        }
+
+        .request-create-page .request-main-card .card-footer #save_req {
+            border-color: var(--create-accent);
+            background: var(--create-accent);
+            box-shadow: 0 3px 8px rgba(24, 123, 108, .18);
+        }
+
+        .request-create-page .request-main-card .card-footer #save_req:hover,
+        .request-create-page .request-main-card .card-footer #save_req:focus {
+            border-color: #126657;
+            background: #126657;
+        }
+
+        .request-create-page :is(a, button, input, select, textarea):focus-visible {
+            outline: 3px solid rgba(31, 133, 111, .28);
+            outline-offset: 2px;
+        }
+
         @media (min-width: 992px) {
             .request-create-page>form>.row {
                 align-items: stretch;
@@ -535,6 +710,25 @@
             .request-address-card {
                 height: auto;
             }
+
+            .request-create-page .view-page-header {
+                align-items: flex-start;
+                gap: .85rem;
+            }
+
+            .request-create-page .view-page-header > .d-flex {
+                align-items: flex-start !important;
+            }
+
+            .request-create-page .request-search-card .card-body {
+                padding: .9rem;
+            }
+
+            .request-create-page .request-main-card .card-body,
+            .request-create-page .request-address-card .card-body {
+                padding: .95rem;
+            }
+
         }
     </style>
 @endsection

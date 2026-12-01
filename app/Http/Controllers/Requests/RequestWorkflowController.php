@@ -23,7 +23,7 @@ class RequestWorkflowController extends Controller
         $this->middleware('permission:index request_workflows', ['only' => ['index']]);
         $this->middleware('permission:store request_workflows', ['only' => ['store']]);
         $this->middleware('permission:update request_workflows', ['only' => ['update', 'synchronize']]);
-        $this->middleware('permission:update requests', ['only' => ['resendPendingNotifications']]);
+        $this->middleware('permission:update requests', ['only' => ['resendPendingNotifications', 'remindRequestAssignees']]);
         $this->middleware('permission:delete request_workflows', ['only' => ['destroy']]);
     }
 
@@ -406,6 +406,30 @@ class RequestWorkflowController extends Controller
             'requests' => $requestIds->count(),
             'employees' => $employeeCount,
             'pending_requests' => $pendingRequests->count(),
+        ]);
+    }
+
+    public function remindRequestAssignees(int $requestId)
+    {
+        $requestModel = RequestModel::pending()->findOrFail($requestId);
+        $hasAssignedWaitingResponse = RequestResponse::where('request_id', $requestModel->id)
+            ->where('response_type', 4)
+            ->whereNotNull('assigned_employee_id')
+            ->whereHas('assignedEmployee.user')
+            ->exists();
+
+        if (!$hasAssignedWaitingResponse) {
+            return response()->json([
+                'success' => false,
+                'message' => 'لا يوجد موظف مسؤول مُسند إليه رد قيد الانتظار لهذا الطلب.',
+            ], 422);
+        }
+
+        SendRequestCreatedNotificationsJob::dispatch((int) $requestModel->id, true);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إرسال تذكير للموظفين المسؤولين عن الرد على الطلب.',
         ]);
     }
 

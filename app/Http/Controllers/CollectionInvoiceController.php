@@ -34,6 +34,10 @@ class CollectionInvoiceController extends Controller
             $totals = $this->computeTotals($search, $searchType);
         }
 
+        if ($request->ajax()) {
+            return view('mokalafs.partials.jebaya_inquiry_results', compact('search', 'searchType', 'invoices', 'totals'));
+        }
+
         return view('mokalafs.jebaya_inquiry', [
             'search'      => $search,
             'search_type' => $searchType,

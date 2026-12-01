@@ -6,6 +6,8 @@ use App\Models\EmployeeDependent;
 use App\Models\EmployeeJobHistory;
 use App\Models\EmployeeJobInfo;
 use App\Models\User;
+use App\Support\DependentLifeStatus;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -165,25 +167,38 @@ class EmployeeJobInfoController extends Controller
         ]);
     }
 
-    public function createDependentsIfMissing(Employee $employee): void
+    public function createDependentsIfMissing(Employee $employee, bool $updateExistingOnly = false): array
     {
+        $summary = ['employee_status_updated' => false, 'dependents_created' => 0, 'dependents_updated' => 0, 'errors' => 0];
         if (empty($employee->czn_id)) {
-            return;
+            return $summary;
         }
 
         try {
-            $relativesData = $this->getCitizenRelations($employee->czn_id);
+            $citizenController = app(CitizenController::class);
+            $apiRequest = Request::create('/', 'GET', ['czn_id' => $employee->czn_id]);
+            $accessToken = null;
+            $citizenRecord = $citizenController->getCitizenDataForSync($employee->czn_id, $apiRequest, $accessToken);
         } catch (\Throwable $e) {
             Log::warning("EmployeeJobInfoController: failed to fetch citizen relations", [
                 'employee_id' => $employee->id,
                 'czn_id'      => $employee->czn_id,
                 'error'       => $e->getMessage(),
             ]);
-            return;
+            $summary['errors']++;
+            return $summary;
         }
 
+        if (! is_array($citizenRecord)) {
+            $summary['errors']++;
+            return $summary;
+        }
+
+        $summary['employee_status_updated'] = $this->syncLifeStatus($employee, $citizenRecord['basic'] ?? []);
+        $relativesData = $citizenRecord['relatives'] ?? [];
+
         if (empty($relativesData) || ! is_array($relativesData)) {
-            return;
+            return $summary;
         }
 
         foreach ($relativesData as $relative) {
@@ -194,44 +209,109 @@ class EmployeeJobInfoController extends Controller
                 continue;
             }
 
-            // Check if this dependent already exists
-            $exists = $employee->employeeDependents()
+            // Match each relative by national ID before refreshing their citizen data.
+            $dependent = EmployeeDependent::withTrashed()
+                ->where('employee_id', $employee->id)
                 ->where('czn_id', $relativeCzn)
-                ->exists();
+                ->first();
 
-            if ($exists) {
+            // Do not recreate a relative that was deliberately soft-deleted.
+            if ($dependent?->trashed()) {
                 continue;
             }
 
-            $birthdate     = $relative['BIRTH_DT'] ?? null;
-            $formattedDate = null;
-
-            if ($birthdate) {
-                $birthdateParts = explode('/', $birthdate);
-                if (count($birthdateParts) === 3) {
-                    $formattedDate = $birthdateParts[2] . '-' . $birthdateParts[1] . '-' . $birthdateParts[0];
-                }
+            if ($updateExistingOnly && ! $dependent) {
+                continue;
             }
 
-            EmployeeDependent::create([
-                'name'        => $relative['FULLNAME'] ?? '',
-                'czn_id'      => $relativeCzn,
-                'gender'      => $relative['SEX'] ?? '',
-                'birth'       => $formattedDate,
-                'relation'    => $relative['RELATIVE_DESC'] ?? '',
+            try {
+                $dependentRecord = $citizenController->getCitizenDataForSync($relativeCzn, $apiRequest, $accessToken);
+            } catch (\Throwable $e) {
+                Log::warning('EmployeeJobInfoController: failed to fetch dependent life status', [
+                    'employee_id' => $employee->id,
+                    'error' => $e->getMessage(),
+                ]);
+                $dependentRecord = null;
+                $summary['errors']++;
+            }
+
+            $relativeAttributes = $this->dependentAttributesFromRelative($relative, (string) $relativeCzn);
+            $lifeStatusAttributes = DependentLifeStatus::attributesFromCitizenBasic($dependentRecord['basic'] ?? []);
+
+            if ($dependent) {
+                $updates = array_merge($relativeAttributes, $lifeStatusAttributes);
+                $changes = [];
+                foreach ($updates as $key => $value) {
+                    if ($value !== null && $value !== '' && $dependent->getAttribute($key) != $value) {
+                        $changes[$key] = $value;
+                    }
+                }
+                if ($changes) {
+                    $dependent->update($changes);
+                    $summary['dependents_updated']++;
+                }
+                continue;
+            }
+
+            EmployeeDependent::create(array_merge($relativeAttributes, [
                 'status'      => 'Active',
                 'employee_id' => $employee->id,
-            ]);
+            ], $lifeStatusAttributes));
+            $summary['dependents_created']++;
         }
+
+        return $summary;
     }
 
-    protected function getCitizenRelations(string $cznId): array
+    protected function dependentAttributesFromRelative(array $relative, string $cznId): array
     {
-        $request           = Request::create('/', 'GET', ['czn_id' => $cznId]);
-        $citizenController = app(CitizenController::class);
-        $relations         = $citizenController->getCitizenRelations($request);
+        $socialStatus = $relative['SOCIAL_STATUS']
+            ?? $relative['SOCIAL_STATUS_DESC']
+            ?? $relative['social_status']
+            ?? $relative['socialStatus']
+            ?? $relative['SOCIALSTATUS']
+            ?? $relative['MARITAL_STATUS']
+            ?? $relative['marital_status']
+            ?? null;
 
-        return is_array($relations) ? $relations : [];
+        $birth = $relative['BIRTH_DT'] ?? null;
+        if ($birth) {
+            try {
+                $birth = preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', (string) $birth)
+                    ? \Carbon\Carbon::createFromFormat('d/m/Y', $birth)->toDateString()
+                    : \Carbon\Carbon::parse($birth)->toDateString();
+            } catch (\Throwable $e) {
+                $birth = null;
+            }
+        }
+
+        return array_filter([
+            'name' => $relative['FULLNAME'] ?? null,
+            'czn_id' => $cznId,
+            'gender' => $relative['SEX'] ?? null,
+            'birth' => $birth,
+            'relation' => $relative['RELATIVE_DESC'] ?? null,
+            'social_status' => $socialStatus,
+        ], fn ($value) => $value !== null && $value !== '');
+    }
+
+    protected function syncLifeStatus(Model $model, array $basic): bool
+    {
+        $attributes = DependentLifeStatus::attributesFromCitizenBasic($basic);
+        $updates = [];
+
+        foreach ($attributes as $key => $value) {
+            if ($model->getAttribute($key) !== $value) {
+                $updates[$key] = $value;
+            }
+        }
+
+        if ($updates) {
+            $model->update($updates);
+            return true;
+        }
+
+        return false;
     }
 
     public function createUserIfMissing(Employee $employee): void

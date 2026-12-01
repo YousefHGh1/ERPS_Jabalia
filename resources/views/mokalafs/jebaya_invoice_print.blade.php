@@ -226,6 +226,7 @@
                     <h3>معلومات المشترك</h3>
                     <p><span>الاسم:</span> <span class="value">{{ $invoice->arabic_name }}</span></p>
                     <p><span>اسم المنتفع:</span> <span class="value">{{ $invoice->beneficiary_name ?? '-' }}</span></p>
+                    <p><span>رقم الهوية:</span> <span class="value">{{ $invoice->identity_number ?? '-' }}</span></p>
                     <p><span>رقم الاشتراك:</span> <span class="value">{{ $invoice->agreement_id ?? '-' }}</span></p>
                 </div>
                 <div class="info-box">

@@ -61,6 +61,35 @@
 .realtime-dashboard .timeline-item:last-child { margin-bottom:0!important; }
 .realtime-dashboard .quick-action-link { box-shadow:0 5px 14px rgba(31,55,90,.08); transition:transform .2s ease,box-shadow .2s ease; }
 .realtime-dashboard .quick-action-link:hover { transform:translateY(-2px); box-shadow:0 9px 19px rgba(31,55,90,.13); }
+.realtime-dashboard .quick-actions-card .card-header { padding:18px 22px!important; }
+.realtime-dashboard .quick-actions-heading { display:flex; align-items:center; gap:12px; }
+.realtime-dashboard .quick-actions-heading-icon { display:grid; width:39px; height:39px; place-items:center; border-radius:12px; color:#147c83; background:#e8f5f4; }
+.realtime-dashboard .quick-actions-heading h3 { margin:0; color:#172b42!important; font-size:15px; font-weight:800; }
+.realtime-dashboard .quick-actions-heading p { margin:3px 0 0; color:#7b8da0; font-size:11px; }
+.realtime-dashboard .quick-actions-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(185px,1fr)); gap:13px; }
+.realtime-dashboard .quick-action-cell { min-width:0; }
+.realtime-dashboard .quick-action-link { --action-color:#3b82f6; --action-tint:#edf5ff; position:relative; min-height:112px; height:100%; gap:7px; padding:17px 12px 14px; border:1px solid color-mix(in srgb,var(--action-color) 18%,#e3eaf0)!important; border-radius:14px; color:#1c344b!important; background:linear-gradient(145deg,#fff 0%,var(--action-tint) 100%)!important; box-shadow:0 4px 12px rgba(27,55,78,.045)!important; font-size:12px; font-weight:800; line-height:1.45; text-align:center; white-space:normal; }
+.realtime-dashboard .quick-action-link:before { position:absolute; inset:0 0 auto; height:3px; border-radius:14px 14px 0 0; background:var(--action-color); content:""; opacity:.8; }
+.realtime-dashboard .quick-action-link i { display:grid; width:38px; height:38px; margin:0!important; place-items:center; border-radius:12px; color:var(--action-color); background:color-mix(in srgb,var(--action-color) 12%,white); font-size:16px!important; transition:transform .2s ease,background .2s ease; }
+.realtime-dashboard .quick-action-link:hover i { transform:translateY(-2px) scale(1.04); background:color-mix(in srgb,var(--action-color) 17%,white); }
+.realtime-dashboard .quick-action-link:focus-visible { outline:3px solid color-mix(in srgb,var(--action-color) 48%,white); outline-offset:2px; }
+.realtime-dashboard .quick-action-link--requests { --action-color:#3878d5; --action-tint:#f0f6ff; }
+.realtime-dashboard .quick-action-link--holidays { --action-color:#c28a1d; --action-tint:#fff9eb; }
+.realtime-dashboard .quick-action-link--crafts { --action-color:#13877e; --action-tint:#edf9f6; }
+.realtime-dashboard .quick-action-link--notifications { --action-color:#1984a0; --action-tint:#eef9fc; }
+.realtime-dashboard .quick-action-link--reservations { --action-color:#45877a; --action-tint:#f0f8f5; }
+.realtime-dashboard .quick-action-link--notices { --action-color:#c16e25; --action-tint:#fff6ed; }
+.realtime-dashboard .quick-action-link--imprisonment { --action-color:#ad4e53; --action-tint:#fff2f2; }
+.realtime-dashboard .quick-action-link .quick-action-label { display:block; }
+.realtime-dashboard .quick-action-link .badge { position:absolute; top:10px; left:10px; min-width:25px; padding:5px 7px; border:2px solid #fff; border-radius:20px; color:#fff; font-size:10px; font-weight:800; box-shadow:0 2px 7px rgba(25,45,65,.12); }
+body.app-theme-dark .realtime-dashboard .quick-actions-heading h3 { color:#e8eef3!important; }
+body.app-theme-dark .realtime-dashboard .quick-actions-heading p { color:#aebdca; }
+body.app-theme-dark .realtime-dashboard .quick-actions-heading-icon { color:#86d2c7; background:#203d42; }
+body.app-theme-dark .realtime-dashboard .quick-action-link { border-color:color-mix(in srgb,var(--action-color) 30%,#344452)!important; color:#e5edf2!important; background:linear-gradient(145deg,#1b2a35 0%,color-mix(in srgb,var(--action-color) 11%,#1b2a35) 100%)!important; box-shadow:0 5px 14px rgba(0,0,0,.16)!important; }
+body.app-theme-dark .realtime-dashboard .quick-action-link i { background:color-mix(in srgb,var(--action-color) 21%,#1b2a35); }
+body.app-theme-dark .realtime-dashboard .quick-action-link .badge { border-color:#1b2a35; }
+@media(max-width:767px) { .realtime-dashboard .quick-actions-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .realtime-dashboard .quick-action-link { min-height:104px; padding:14px 8px 11px; font-size:11px; } }
+@media(max-width:380px) { .realtime-dashboard .quick-actions-grid { grid-template-columns:1fr 1fr; gap:8px; } .realtime-dashboard .quick-action-link .badge { top:6px; left:6px; } }
 @media(max-width:767px) { .realtime-hero { align-items:flex-start; flex-direction:column; padding:18px; } .realtime-hero-actions { width:100%; justify-content:space-between; } }
 </style>
 @endpush
@@ -308,88 +337,255 @@
         </div>
     </div>
 
+    <!-- Additional Charts Section -->
+    <div class="row mb-8">
+        <!-- Monthly Trends Line Chart -->
+        <div class="col-xl-6 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #f8fafd 100%);border: 1px solid rgba(54,153,255,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(54,153,255,0.15), rgba(54,153,255,0.05));box-shadow: 0 4px 12px rgba(54,153,255,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-chart-line text-primary" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('إجمالي المعاملات الشهرية') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">تتبع المعاملات خلال الأشهر الستة الماضية</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="background: linear-gradient(180deg, rgba(54,153,255,0.03), rgba(54,153,255,0.01));border-radius: 12px;padding: 15px;">
+                        <canvas id="monthlyTrendsChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue Comparison Bar Chart -->
+        <div class="col-xl-6 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #fffbeb 100%);border: 1px solid rgba(255,168,0,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(255,168,0,0.15), rgba(255,168,0,0.05));box-shadow: 0 4px 12px rgba(255,168,0,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-chart-bar text-warning" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('مقارنة الإيرادات الشهرية') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">تحليل الإيرادات حسب الشهر</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="background: linear-gradient(180deg, rgba(255,168,0,0.03), rgba(255,168,0,0.01));border-radius: 12px;padding: 15px;">
+                        <canvas id="revenueComparisonChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-8">
+        <!-- Status Distribution Donut Chart -->
+        <div class="col-xl-4 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #faf5ff 100%);border: 1px solid rgba(137,80,252,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(137,80,252,0.15), rgba(137,80,252,0.05));box-shadow: 0 4px 12px rgba(137,80,252,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-chart-pie text-primary" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('إحصائيات حسب الحالة') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">توزيع الطلبات حسب حالتها</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="background: linear-gradient(180deg, rgba(137,80,252,0.03), rgba(137,80,252,0.01));border-radius: 12px;padding: 15px;">
+                        <canvas id="statusDistributionChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Most Used Services -->
+        <div class="col-xl-4 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #f0fdfa 100%);border: 1px solid rgba(27,197,189,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(27,197,189,0.15), rgba(27,197,189,0.05));box-shadow: 0 4px 12px rgba(27,197,189,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-list-ol text-success" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('أكثر الخدمات استخداماً') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">الخدمات الأكثر طلباً</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="mostUsedServices">
+                        <!-- Will be loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Latest Internal Actions -->
+        <div class="col-xl-4 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #fef2f2 100%);border: 1px solid rgba(246,78,96,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(246,78,96,0.15), rgba(246,78,96,0.05));box-shadow: 0 4px 12px rgba(246,78,96,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-cogs text-danger" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('آخر الإجراءات الداخلية') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">النشاطات الأخيرة</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="internalActions">
+                        <!-- Will be loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Statistics Section -->
+    <div class="row mb-8">
+        <!-- Weekly Activity Chart -->
+        <div class="col-xl-8 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #f0f9ff 100%);border: 1px solid rgba(54,153,255,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(54,153,255,0.15), rgba(54,153,255,0.05));box-shadow: 0 4px 12px rgba(54,153,255,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-chart-area text-primary" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('النشاط الأسبوعي') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">تتبع النشاط خلال الأسبوع الحالي</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="background: linear-gradient(180deg, rgba(54,153,255,0.03), rgba(54,153,255,0.01));border-radius: 12px;padding: 15px;">
+                        <canvas id="weeklyActivityChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="col-xl-4 mb-4">
+            <div class="card card-custom" style="background: linear-gradient(135deg, #fff 0%, #f5f3ff 100%);border: 1px solid rgba(139,92,246,0.1);">
+                <div class="card-header border-0 py-5" style="background: transparent;">
+                    <div class="d-flex align-items-center">
+                        <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(139,92,246,0.05));box-shadow: 0 4px 12px rgba(139,92,246,0.15);">
+                            <span class="symbol-label">
+                                <i class="fas fa-tachometer-alt text-primary" style="font-size: 18px;"></i>
+                            </span>
+                        </div>
+                        <div>
+                            <h3 class="card-title font-weight-bolder text-dark" style="font-size: 16px;">
+                                {{ __('إحصائيات سريعة') }}
+                            </h3>
+                            <p class="text-muted font-size-sm mb-0">ملخص عام</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="quickStats">
+                        <!-- Will be loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Quick Actions -->
     <div class="row">
         @can('store requests')
         <div class="col-xl-12">
-            <div class="card card-custom">
+            <div class="card card-custom quick-actions-card">
                 <div class="card-header border-0 py-5">
-                    <h3 class="card-title font-weight-bolder text-dark">
-                        {{ __('إجراءات سريعة') }}
-                    </h3>
+                    <div class="quick-actions-heading"><span class="quick-actions-heading-icon"><i class="fas fa-bolt"></i></span><div><h3>{{ __('إجراءات سريعة') }}</h3><p>انتقل مباشرة إلى المهام الأكثر استخداماً</p></div></div>
                 </div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('requests.index') }}" class="quick-action-link btn btn-primary btn-block btn-lg">
-                                    <i class="fas fa-clipboard-list mb-2 fa-2x"></i><br>
-                                    {{ __('الطلبات') }}
-                                </a>
-                            </div>
+                    <div class="quick-actions-grid">
+                        <div class="quick-action-cell">
+                            <a href="{{ route('requests.index') }}" class="quick-action-link quick-action-link--requests btn btn-block">
+                                <i class="fas fa-clipboard-list"></i><span class="quick-action-label">{{ __('الطلبات') }}</span>
+                            </a>
                         </div>
         @endcan
         @can('index employee_holiday')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('EmployeeHolidays.index') }}" class="quick-action-link btn btn-warning btn-block btn-lg">
-                                    <i class="fas fa-calendar-check mb-2 fa-2x"></i><br>
-                                    {{ __('الموافقة على الإجازات') }}
-                                    <span class="badge badge-danger ml-2 alert-badge" id="pendingHolidaysBadge">0</span>
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('EmployeeHolidays.index') }}" class="quick-action-link quick-action-link--holidays btn btn-block">
+                                <i class="fas fa-calendar-check"></i><span class="quick-action-label">{{ __('الموافقة على الإجازات') }}</span>
+                                <span class="badge badge-danger alert-badge" id="pendingHolidaysBadge">0</span>
+                            </a>
                         </div>
         @endcan
         @can('index craft_licenses')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('craft_licenses.index') }}" class="quick-action-link btn btn-success btn-block btn-lg">
-                                    <i class="fas fa-tools mb-2 fa-2x"></i><br>
-                                    {{ __('الرخص الحرفية') }}
-                                    <span class="badge badge-warning ml-2 alert-badge" id="renewalPendingBadge">0</span>
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('craft_licenses.index') }}" class="quick-action-link quick-action-link--crafts btn btn-block">
+                                <i class="fas fa-tools"></i><span class="quick-action-label">{{ __('الرخص الحرفية') }}</span>
+                                <span class="badge badge-warning alert-badge" id="renewalPendingBadge">0</span>
+                            </a>
                         </div>
         @endcan
         @can('index notifications')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('notifications.index') }}" class="quick-action-link btn btn-info btn-block btn-lg">
-                                    <i class="fas fa-bell mb-2 fa-2x"></i><br>
-                                    {{ __('الإشعارات') }}
-                                    <span class="badge badge-danger ml-2 alert-badge" id="unreadNotificationsBadge">0</span>
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('notifications.index') }}" class="quick-action-link quick-action-link--notifications btn btn-block">
+                                <i class="fas fa-bell"></i><span class="quick-action-label">{{ __('الإشعارات') }}</span>
+                                <span class="badge badge-danger alert-badge" id="unreadNotificationsBadge">0</span>
+                            </a>
                         </div>
         @endcan
         @can('index reservations')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('reservations.index') }}" class="quick-action-link btn btn-success btn-block btn-lg">
-                                    <i class="fas fa-calendar-alt mb-2 fa-2x"></i><br>
-                                    {{ __('الحجوزات') }}
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('reservations.index') }}" class="quick-action-link quick-action-link--reservations btn btn-block">
+                                <i class="fas fa-calendar-alt"></i><span class="quick-action-label">{{ __('الحجوزات') }}</span>
+                            </a>
                         </div>
         @endcan
         @can('index notices')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('notices.index') }}" class="quick-action-link btn btn-warning btn-block btn-lg">
-                                    <i class="fas fa-bell mb-2 fa-2x"></i><br>
-                                    {{ __('الإخطارات') }}
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('notices.index') }}" class="quick-action-link quick-action-link--notices btn btn-block">
+                                <i class="fas fa-bell"></i><span class="quick-action-label">{{ __('الإخطارات') }}</span>
+                            </a>
                         </div>
         @endcan
         @can('index imprisonment_orders')
-                        <div class="col-md-3 mb-4">
-                            <div class="text-center">
-                                <a href="{{ route('imprisonment_orders.index') }}" class="quick-action-link btn btn-danger btn-block btn-lg">
-                                    <i class="fas fa-gavel mb-2 fa-2x"></i><br>
-                                    {{ __('أوامر الحبس') }}
-                                </a>
-                            </div>
+                        <div class="quick-action-cell">
+                            <a href="{{ route('imprisonment_orders.index') }}" class="quick-action-link quick-action-link--imprisonment btn btn-block">
+                                <i class="fas fa-gavel"></i><span class="quick-action-label">{{ __('أوامر الحبس') }}</span>
+                            </a>
                         </div>
         @endcan
                     </div>
@@ -406,6 +602,10 @@
 let dashboardData = null;
 let updateInterval = null;
 let heatmapChart = null;
+let monthlyTrendsChart = null;
+let revenueComparisonChart = null;
+let statusDistributionChart = null;
+let weeklyActivityChart = null;
 
 // Initialize dashboard
 $(document).ready(function() {
@@ -476,6 +676,10 @@ function updateAllStats(data) {
 
 function updateCharts(data) {
     const heatmapCtx = document.getElementById('heatmapChart').getContext('2d');
+    const dashboardStyle = getComputedStyle(document.querySelector('.realtime-dashboard'));
+    const chartLabelColor = dashboardStyle.getPropertyValue('--rt-muted').trim();
+    const chartGridColor = dashboardStyle.getPropertyValue('--rt-line').trim();
+    const chartFont = getComputedStyle(document.body).getPropertyValue('--ui-font').trim() || 'Cairo, sans-serif';
     const chartData = {
         labels: (data.heatmap || []).map(item => item.area),
         datasets: [{
@@ -490,6 +694,10 @@ function updateCharts(data) {
 
     if (heatmapChart) {
         heatmapChart.data = chartData;
+        heatmapChart.options.font.family = chartFont;
+        heatmapChart.options.scales.x.ticks.color = chartLabelColor;
+        heatmapChart.options.scales.y.grid.color = chartGridColor;
+        heatmapChart.options.scales.y.ticks.color = chartLabelColor;
         heatmapChart.update('none');
         return;
     }
@@ -500,13 +708,328 @@ function updateCharts(data) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            font: { family: chartFont },
             plugins: { legend: { display: false } },
             scales: {
-                x: { grid: { display: false }, ticks: { color: '#718096' } },
-                y: { beginAtZero: true, grid: { color: '#edf1f6' }, ticks: { precision: 0, color: '#718096' } }
+                x: { grid: { display: false }, ticks: { color: chartLabelColor } },
+                y: { beginAtZero: true, grid: { color: chartGridColor }, ticks: { precision: 0, color: chartLabelColor } }
             }
         }
     });
+
+    // Monthly Trends Chart
+    updateMonthlyTrendsChart(data.monthly_trends || []);
+
+    // Revenue Comparison Chart
+    updateRevenueComparisonChart(data.revenue_comparison || []);
+
+    // Status Distribution Chart
+    updateStatusDistributionChart(data.status_distribution || []);
+
+    // Most Used Services
+    updateMostUsedServices(data.most_used_services || []);
+
+    // Internal Actions
+    updateInternalActions(data.internal_actions || []);
+
+    // Weekly Activity Chart
+    updateWeeklyActivityChart(data.weekly_activity || []);
+
+    // Quick Stats
+    updateQuickStats(data.quick_stats || {});
+}
+
+function updateMonthlyTrendsChart(data) {
+    const ctx = document.getElementById('monthlyTrendsChart');
+    if (!ctx) return;
+
+    const labels = data.map(item => item.month || '-');
+    const completedData = data.map(item => item.completed || 0);
+    const pendingData = data.map(item => item.pending || 0);
+
+    if (monthlyTrendsChart) {
+        monthlyTrendsChart.data.labels = labels;
+        monthlyTrendsChart.data.datasets[0].data = completedData;
+        monthlyTrendsChart.data.datasets[1].data = pendingData;
+        monthlyTrendsChart.update('none');
+        return;
+    }
+
+    monthlyTrendsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'مكتمل',
+                    data: completedData,
+                    borderColor: '#3699FF',
+                    backgroundColor: 'rgba(54, 153, 255, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'قيد التنفيذ',
+                    data: pendingData,
+                    borderColor: '#1BC5BD',
+                    backgroundColor: 'rgba(27, 197, 189, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'Cairo, sans-serif' } }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function updateRevenueComparisonChart(data) {
+    const ctx = document.getElementById('revenueComparisonChart');
+    if (!ctx) return;
+
+    const labels = data.map(item => item.month || '-');
+    const engineeringData = data.map(item => item.engineering || 0);
+    const craftData = data.map(item => item.craft || 0);
+
+    if (revenueComparisonChart) {
+        revenueComparisonChart.data.labels = labels;
+        revenueComparisonChart.data.datasets[0].data = engineeringData;
+        revenueComparisonChart.data.datasets[1].data = craftData;
+        revenueComparisonChart.update('none');
+        return;
+    }
+
+    revenueComparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'هندسية',
+                    data: engineeringData,
+                    backgroundColor: 'rgba(255, 168, 0, 0.8)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'حرفية',
+                    data: craftData,
+                    backgroundColor: 'rgba(27, 197, 189, 0.8)',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'Cairo, sans-serif' } }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function updateStatusDistributionChart(data) {
+    const ctx = document.getElementById('statusDistributionChart');
+    if (!ctx) return;
+
+    const labels = data.map(item => item.status || '---');
+    const values = data.map(item => item.count || 0);
+
+    if (statusDistributionChart) {
+        statusDistributionChart.data.labels = labels;
+        statusDistributionChart.data.datasets[0].data = values;
+        statusDistributionChart.update('none');
+        return;
+    }
+
+    statusDistributionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ['#3699FF', '#1BC5BD', '#FFA800', '#F64E60'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { family: 'Cairo, sans-serif' } }
+                }
+            }
+        }
+    });
+}
+
+function updateMostUsedServices(data) {
+    const container = document.getElementById('mostUsedServices');
+    if (!container) return;
+
+    if (!data.length) {
+        container.innerHTML = '<p class="text-muted text-center py-4">لا توجد بيانات</p>';
+        return;
+    }
+
+    const colors = ['primary', 'success', 'warning', 'danger', 'info'];
+    const html = data.map((item, index) => `
+        <div class="d-flex align-items-center justify-content-between mb-3 p-3 rounded-lg" style="background: rgba(27,197,189,0.05);border: 1px solid rgba(27,197,189,0.1);transition: all 0.3s ease;">
+            <div class="d-flex align-items-center">
+                <span class="badge badge-${colors[index % colors.length]} mr-3" style="width: 32px;height: 32px;display: flex;align-items: center;justify-content:center;border-radius: 8px;font-weight: 700;font-size: 14px;">${index + 1}</span>
+                <div>
+                    <span class="font-weight-bold text-dark" style="font-size: 14px;">${item.service || '---'}</span>
+                </div>
+            </div>
+            <span class="badge badge-light-success font-weight-bold" style="font-size: 13px;padding: 6px 12px;border-radius: 6px;">${item.count || 0}</span>
+        </div>
+    `).join('');
+
+    container.innerHTML = html;
+}
+
+function updateInternalActions(data) {
+    const container = document.getElementById('internalActions');
+    if (!container) return;
+
+    if (!data.length) {
+        container.innerHTML = '<p class="text-muted text-center py-4">لا توجد بيانات</p>';
+        return;
+    }
+
+    const html = data.map(item => `
+        <div class="d-flex align-items-start mb-3 p-3 rounded-lg" style="background: rgba(246,78,96,0.05);border: 1px solid rgba(246,78,96,0.1);transition: all 0.3s ease;">
+            <div class="symbol symbol-40 mr-3" style="background: linear-gradient(135deg, rgba(246,78,96,0.15), rgba(246,78,96,0.05));box-shadow: 0 4px 12px rgba(246,78,96,0.15);">
+                <span class="symbol-label">
+                    <i class="fas fa-cog text-danger" style="font-size: 16px;"></i>
+                </span>
+            </div>
+            <div class="flex-grow-1">
+                <h6 class="font-weight-bold text-dark mb-1" style="font-size: 14px;">${item.action || '---'}</h6>
+                <p class="text-muted mb-1" style="font-size: 12px;">${item.description || ''}</p>
+                <small class="text-muted" style="font-size: 11px;">${item.time || ''}</small>
+            </div>
+        </div>
+    `).join('');
+
+    container.innerHTML = html;
+}
+
+function updateWeeklyActivityChart(data) {
+    const ctx = document.getElementById('weeklyActivityChart');
+    if (!ctx) return;
+
+    const labels = data.map(item => item.day);
+    const requestsData = data.map(item => item.requests);
+    const completedData = data.map(item => item.completed);
+
+    if (weeklyActivityChart) {
+        weeklyActivityChart.data.labels = labels;
+        weeklyActivityChart.data.datasets[0].data = requestsData;
+        weeklyActivityChart.data.datasets[1].data = completedData;
+        weeklyActivityChart.update('none');
+        return;
+    }
+
+    weeklyActivityChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'الطلبات',
+                    data: requestsData,
+                    borderColor: '#3699FF',
+                    backgroundColor: 'rgba(54, 153, 255, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'مكتملة',
+                    data: completedData,
+                    borderColor: '#1BC5BD',
+                    backgroundColor: 'rgba(27, 197, 189, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { font: { family: 'Cairo, sans-serif' } }
+                }
+            },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+function updateQuickStats(data) {
+    const container = document.getElementById('quickStats');
+    if (!container) return;
+
+    const html = `
+        <div class="d-flex flex-column gap-3">
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-lg" style="background: linear-gradient(135deg, rgba(54,153,255,0.1), rgba(54,153,255,0.05));border: 1px solid rgba(54,153,255,0.2);">
+                <div>
+                    <span class="text-muted" style="font-size: 12px;">طلبات اليوم</span>
+                    <div class="font-weight-bolder text-dark" style="font-size: 20px;">${data.today_requests || 0}</div>
+                </div>
+                <i class="fas fa-clipboard-list text-primary" style="font-size: 24px;opacity: 0.5;"></i>
+            </div>
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-lg" style="background: linear-gradient(135deg, rgba(27,197,189,0.1), rgba(27,197,189,0.05));border: 1px solid rgba(27,197,189,0.2);">
+                <div>
+                    <span class="text-muted" style="font-size: 12px;">مكتملة اليوم</span>
+                    <div class="font-weight-bolder text-dark" style="font-size: 20px;">${data.today_completed || 0}</div>
+                </div>
+                <i class="fas fa-check-circle text-success" style="font-size: 24px;opacity: 0.5;"></i>
+            </div>
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-lg" style="background: linear-gradient(135deg, rgba(255,168,0,0.1), rgba(255,168,0,0.05));border: 1px solid rgba(255,168,0,0.2);">
+                <div>
+                    <span class="text-muted" style="font-size: 12px;">قيد الانتظار</span>
+                    <div class="font-weight-bolder text-dark" style="font-size: 20px;">${data.pending_count || 0}</div>
+                </div>
+                <i class="fas fa-clock text-warning" style="font-size: 24px;opacity: 0.5;"></i>
+            </div>
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-lg" style="background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(139,92,246,0.05));border: 1px solid rgba(139,92,246,0.2);">
+                <div>
+                    <span class="text-muted" style="font-size: 12px;">متوسط الإنجاز</span>
+                    <div class="font-weight-bolder text-dark" style="font-size: 20px;">${data.avg_completion_time || 0} يوم</div>
+                </div>
+                <i class="fas fa-hourglass-half text-primary" style="font-size: 24px;opacity: 0.5;"></i>
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
 }
 
 function updateTimeline(timeline) {

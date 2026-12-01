@@ -330,6 +330,39 @@ class ProfileController extends Controller
     }
 
     /**
+     * تحديث ثيم التخطيط (Layout Theme)
+     */
+    public function updateLayout(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+
+        $validator = Validator::make($request->all(), [
+            'layout' => 'required|in:sidebar,topbar,mini,light,compact,floating',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user->update([
+            'layout' => $request->input('layout'),
+        ]);
+
+        SecurityService::logSecurityEvent('layout_theme_updated', [
+            'layout' => $request->input('layout')
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث شكل القائمة بنجاح',
+            'layout' => $user->layout,
+        ]);
+    }
+
+    /**
      * الحصول على معلومات الجلسة
      */
     public function getSessionInfo(): JsonResponse

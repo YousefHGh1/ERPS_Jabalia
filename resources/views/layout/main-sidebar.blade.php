@@ -29,6 +29,14 @@
                 </svg>
             </span>
         </button>
+
+        <button type="button" class="btn btn-icon aside-mobile-close" id="kt_aside_mobile_close"
+            aria-label="{{ __('إغلاق القائمة الجانبية') }}" title="{{ __('إغلاق القائمة') }}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+        </button>
     </div>
 
     {{-- Aside Menu --}}

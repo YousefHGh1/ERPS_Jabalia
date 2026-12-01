@@ -1,4 +1,32 @@
 <script>
+    // إبقاء حالة زر القائمة متزامنة مع درج Metronic على الشاشات الصغيرة.
+    (function () {
+        var toggle = document.getElementById('kt_aside_mobile_toggle');
+        var closeButton = document.getElementById('kt_aside_mobile_close');
+        var aside = document.getElementById('kt_aside');
+        if (!toggle || !aside) return;
+
+        if (closeButton) {
+            closeButton.addEventListener('click', function () {
+                if (aside.classList.contains('aside-on')) toggle.click();
+            });
+        }
+
+        function syncMobileAsideState() {
+            var isOpen = aside.classList.contains('aside-on');
+            toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            toggle.setAttribute('aria-label', isOpen
+                ? @json(__('إغلاق القائمة الجانبية'))
+                : @json(__('فتح القائمة الجانبية')));
+        }
+
+        new MutationObserver(syncMobileAsideState).observe(aside, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+        syncMobileAsideState();
+    })();
+
     // إخفاء شاشة التحميل بأسرع وقت (عند جاهزية DOM بدلاً من انتظار تحميل كل الموارد)
     (function() {
         if (document.readyState === 'loading') {
@@ -314,6 +342,9 @@
         document.addEventListener('focusin', onEnter, true);
     })();
 </script>
+
+<!-- Layout Switcher JS -->
+<script src="{{ asset('js/layout-switcher.js') }}"></script>
 
 @stack('js')
 @yield('scripts')

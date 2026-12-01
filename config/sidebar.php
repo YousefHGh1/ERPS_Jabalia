@@ -464,6 +464,25 @@ return [
                 ],
             ],
         ],
+        // ============================================================
+        // الجباية( Collection )
+        // ============================================================
+        [
+            'type' => 'submenu',
+            'label' => 'الجباية',
+            'icon' => 'fas fa-cash-register text-success',
+            'active' => ['is' => ['collection*']],
+            'permissions_composite' => 'collection_menu',
+            'children' => [
+                ['route' => 'collection.dashboard', 'label' => 'لوحة تحكم الجباية', 'icon' => 'fas fa-chart-line', 'active' => ['route' => ['collection.dashboard']], 'permissions_key' => 'collection'],
+                ['route' => 'collection.index', 'label' => 'المكلفون والدفاتر', 'icon' => 'fas fa-users', 'active' => ['route' => ['collection.index', 'collection.show']], 'permissions_key' => 'collection'],
+                ['route' => 'collection.discount-rules.index', 'label' => 'قواعد الخصم', 'icon' => 'fas fa-percent', 'active' => ['route' => ['collection.discount-rules.*']], 'permissions_key' => 'collection_discounts'],
+                ['route' => 'collection.approvals', 'label' => 'اعتماد الخصومات', 'icon' => 'fas fa-user-check', 'active' => ['route' => ['collection.approvals']], 'permissions_key' => 'collection_approvals'],
+                ['route' => 'collection.reports', 'label' => 'تقارير الجباية', 'icon' => 'fas fa-chart-bar', 'active' => ['route' => ['collection.reports']], 'permissions_key' => 'collection_reports'],
+            ],
+        ],
+
+
 
         // --- الحرف (Crafts) ---
         [

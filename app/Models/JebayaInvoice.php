@@ -17,6 +17,7 @@ class JebayaInvoice extends Model
 
     protected $fillable = [
         'agreement_id',
+        'identity_number',
         'voucher_no',
         'voucher_date',
         'voucher_amt',
@@ -59,7 +60,7 @@ class JebayaInvoice extends Model
      * يتم تهريب محارف LIKE الخاصة (% _ \) حتى تُبحث حرفياً وليس كأنماط عامة.
      *
      * @param string $term مصطلح البحث
-     * @param string $searchType نوع البحث: all, name, mobile, voucher, agreement
+     * @param string $searchType نوع البحث: all, name, identity, mobile, voucher, agreement
      */
     public function scopeSearch(Builder $query, string $term, string $searchType = 'all'): Builder
     {
@@ -127,11 +128,13 @@ class JebayaInvoice extends Model
         // البحث في الحقول الرقمية / النص الحرفي (الخام + المطبّع)
         $q->where('voucher_no', 'like', '%' . static::escapeLike($term) . '%')
             ->orWhere('agreement_id', 'like', '%' . static::escapeLike($term) . '%')
+            ->orWhere('identity_number', 'like', '%' . static::escapeLike($term) . '%')
             ->orWhere('mobile_no', 'like', '%' . static::escapeLike($term) . '%');
 
         if ($normalizedTerm !== $term) {
             $q->orWhere('voucher_no', 'like', '%' . static::escapeLike($normalizedTerm) . '%')
                 ->orWhere('agreement_id', 'like', '%' . static::escapeLike($normalizedTerm) . '%')
+                ->orWhere('identity_number', 'like', '%' . static::escapeLike($normalizedTerm) . '%')
                 ->orWhere('mobile_no', 'like', '%' . static::escapeLike($normalizedTerm) . '%');
         }
 
@@ -156,7 +159,7 @@ class JebayaInvoice extends Model
      *
      * @param Builder $query الاستعلام
      * @param string $term مصطلح البحث
-     * @param string $searchType نوع الحقل: name, mobile, voucher, agreement
+     * @param string $searchType نوع الحقل: name, identity, mobile, voucher, agreement
      */
     private function searchByField(Builder $query, string $term, string $searchType): Builder
     {
@@ -187,6 +190,13 @@ class JebayaInvoice extends Model
                             "REPLACE(REPLACE(REPLACE({$mobileExpr}, '-', ''), ' ', ''), '/', '') LIKE ?",
                             ['%' . static::escapeLike($digitsOnly) . '%']
                         );
+                    }
+                    break;
+
+                case 'identity':
+                    $q->where('identity_number', 'like', '%' . static::escapeLike($term) . '%');
+                    if ($normalizedTerm !== $term) {
+                        $q->orWhere('identity_number', 'like', '%' . static::escapeLike($normalizedTerm) . '%');
                     }
                     break;
 

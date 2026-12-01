@@ -12,6 +12,67 @@
     {{ __('الإشعارات') }}
 @endsection
 
+@section('css')
+<style>
+    #kt_content .notification-row {
+        background:#fff !important;
+        border:1px solid #dde7ee;
+        border-radius:12px;
+        box-shadow:0 3px 12px rgba(16,40,60,.05);
+        color:#10283c;
+    }
+    #kt_content .notification-row .timeline-content {
+        background:#fff !important;
+        border:1px solid #dde7ee;
+        border-radius:12px;
+        color:#10283c;
+    }
+    #kt_content .notification-row .timeline-content:before { border-left-color:#fff !important; }
+    #kt_content .notification-row.bg-light-warning {
+        background:#fffaf0 !important;
+        border-color:#ead7a8;
+    }
+    #kt_content .notification-row .text-dark-75,
+    #kt_content .notification-row a.text-dark-75 { color:#10283c !important; }
+    #kt_content .notification-row .text-muted { color:#546b7e !important; }
+    #kt_content .notification-row .timeline-content .text-muted { color:#546b7e !important; }
+    #kt_content .notification-row .timeline-media {
+        background:#eff8fc;
+        border:1px solid #dde7ee;
+    }
+
+    body.dashboard-dark #kt_content .notification-row {
+        background:#112338 !important;
+        border-color:#1f3650;
+        box-shadow:0 4px 14px rgba(0,0,0,.14);
+        color:#eaf3fa;
+    }
+    body.dashboard-dark #kt_content .notification-row .timeline-content {
+        background:#112338 !important;
+        border-color:#1f3650;
+        color:#eaf3fa;
+    }
+    body.dashboard-dark #kt_content .notification-row .timeline-content:before { border-left-color:#112338 !important; }
+    body.dashboard-dark #kt_content .notification-row.bg-light-warning {
+        background:#182d42 !important;
+        border-color:rgba(230,184,92,.38);
+    }
+    body.dashboard-dark #kt_content .notification-row.bg-light-warning .timeline-content {
+        background:#182d42 !important;
+        border-color:rgba(230,184,92,.38);
+    }
+    body.dashboard-dark #kt_content .notification-row.bg-light-warning .timeline-content:before { border-left-color:#182d42 !important; }
+    body.dashboard-dark #kt_content .notification-row .text-dark-75,
+    body.dashboard-dark #kt_content .notification-row a.text-dark-75 { color:#eaf3fa !important; }
+    body.dashboard-dark #kt_content .notification-row .text-muted { color:#9fb6c9 !important; }
+    body.dashboard-dark #kt_content .notification-row .timeline-media {
+        background:#19324a;
+        border-color:#294762;
+    }
+    #kt_content .notification-row .dropdown-menu { z-index:20; }
+</style>
+@endsection
+
 @section('content')
 <div class="container-fluid">
     {{-- ترويسة الصفحة — موحّدة مع هوية القسم --}}
@@ -71,7 +132,7 @@
                             <div class="timeline-content">
                                 <div class="d-flex align-items-center justify-content-between flex-wrap mb-2">
                                     <div class="d-flex align-items-center flex-wrap">
-                                        <a href="{{ $notification->link ?? '#' }}" class="text-dark-75 text-hover-primary font-weight-bold font-size-lg">
+                                        <a href="{{ route('notifications.open', ['id' => $notification->id], false) }}" class="text-dark-75 text-hover-primary font-weight-bold font-size-lg">
                                             {{ $notification->title }}
                                         </a>
                                         @if(!$notification->is_read)

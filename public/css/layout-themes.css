@@ -1,0 +1,799 @@
+/**
+ * Layout Themes — Jabalia Municipality ERP
+ * الثيمات: sidebar (الافتراضي) | topbar | mini | light | compact | floating
+ * التبديل عبر html[data-layout="..."] — الكلاس الليلي app-theme-dark موجود على <body>
+ * كل الثيمات تعمل على الشاشات الكبيرة (>= 992px)؛ الجوال يبقى على الـ offcanvas الأصلي.
+ */
+
+:root {
+    --hdr-h: 65px;
+    --topnav-h: 50px;
+    --sidebar-gradient: linear-gradient(180deg, #141a33 0%, #0f1322 48%, #0c101c 100%);
+    --sidebar-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    --header-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==================== الطباعة ==================== */
+@media print {
+    #kt_aside, #kt_header, #kt_header_mobile, #kt_subheader, #kt_scrolltop,
+    .topbar, .header-menu-wrapper { display: none !important; }
+    #kt_wrapper { margin: 0 !important; padding: 0 !important; }
+    #kt_content { padding: 0 !important; }
+}
+
+/* ==================== الموبايل - استعادة السلوك الافتراضي ==================== */
+@media (max-width: 991.98px) {
+    #kt_subheader { display: none !important; }
+
+    /* إلغاء تأثيرات الثيمات على الموبايل مع الإبقاء على درج Metronic وحركة فتحه */
+    html[data-layout] #kt_aside {
+        position: fixed !important;
+        inset-block-start: 0 !important;
+        inset-block-end: 0 !important;
+        right: auto !important;
+        left: auto !important;
+        inset-inline-start: 0 !important;
+        inset-inline-end: auto !important;
+        width: min(88vw, 360px) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 100vh !important;
+        max-height: 100dvh !important;
+        background: #101527 !important;
+        z-index: 1045 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+        transition: inset-inline-start 0.28s ease, inset-inline-end 0.28s ease !important;
+    }
+
+    html[dir="rtl"][data-layout] #kt_aside {
+        right: auto !important;
+        left: auto !important;
+        inset-inline-start: 0 !important;
+        inset-inline-end: auto !important;
+    }
+
+    html[dir="ltr"][data-layout] #kt_aside {
+        right: auto !important;
+        left: auto !important;
+        inset-inline-start: 0 !important;
+        inset-inline-end: auto !important;
+    }
+
+    html[dir="rtl"][data-layout] #kt_aside:not(.aside-on) {
+        right: auto !important;
+        left: auto !important;
+        inset-inline-start: calc(-1 * min(88vw, 360px) - 8px) !important;
+    }
+
+    html[dir="rtl"][data-layout] #kt_aside.aside-on {
+        inset-inline-start: 0 !important;
+    }
+
+    html[dir="ltr"][data-layout] #kt_aside:not(.aside-on) {
+        inset-inline-start: calc(-1 * min(88vw, 360px) - 8px) !important;
+    }
+
+    html[dir="ltr"][data-layout] #kt_aside.aside-on {
+        inset-inline-start: 0 !important;
+    }
+
+    html[data-layout] #kt_aside::before {
+        display: block !important;
+    }
+
+    html[data-layout] #kt_brand {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        padding: 1rem 0.85rem 0.95rem !important;
+        min-height: 78px !important;
+        border-radius: 0 !important;
+    }
+
+    html[data-layout] #kt_brand::after {
+        display: block !important;
+    }
+
+    html[data-layout] .aside-brand-copy {
+        display: flex !important;
+    }
+
+    /* زر الطي مخصص لسطح المكتب؛ درج الجوال له زر إغلاق مستقل وواضح. */
+    html[data-layout] #kt_aside_toggle { display: none !important; }
+
+    html[data-layout] #kt_aside_mobile_close {
+        display: inline-flex !important;
+        flex: 0 0 42px;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        margin-inline-start: auto;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        z-index: 2;
+    }
+
+    html[data-layout] #kt_aside_mobile_close:hover,
+    html[data-layout] #kt_aside_mobile_close:focus-visible {
+        background: rgba(255, 255, 255, 0.16);
+        color: #fff;
+    }
+
+    html[data-layout] .aside-brand img {
+        height: 46px !important;
+        max-width: 132px !important;
+    }
+
+    html[data-layout] #kt_aside_menu_wrapper,
+    html[data-layout] #kt_aside_menu {
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+
+    html[data-layout] #kt_aside_menu_wrapper {
+        flex: 1 1 0% !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    }
+
+    html[data-layout] #kt_aside_menu {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    html[data-layout] .menu-nav {
+        flex-direction: column !important;
+        padding: 0.35rem 0 1.25rem !important;
+    }
+
+    html[data-layout] .menu-nav > .menu-item > .menu-link {
+        margin: 0.12rem 0.7rem !important;
+        padding: 0.62rem 0.8rem !important;
+        border-radius: 13px !important;
+    }
+
+    html[data-layout] .menu-text {
+        display: inline !important;
+    }
+
+    html[data-layout] .menu-icon {
+        margin-inline-end: 0.7rem !important;
+        width: 34px !important;
+        height: 34px !important;
+    }
+
+    html[data-layout] .menu-arrow {
+        display: inline-block !important;
+    }
+
+    html[data-layout] .menu-section {
+        display: block !important;
+    }
+
+    html[data-layout] .menu-fav-toggle {
+        display: inline-block !important;
+    }
+
+    html[data-layout] .menu-submenu {
+        position: static !important;
+        transform: none !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(255, 255, 255, 0.06) !important;
+        border-radius: 14px !important;
+        margin: 0.35rem 0.7rem 0.6rem !important;
+        padding: 0.3rem 0 !important;
+        overflow: visible !important;
+    }
+
+    html[data-layout] #kt_aside .menu-item-submenu:not(.menu-item-open) > .menu-submenu {
+        display: none !important;
+    }
+
+    html[data-layout] #kt_aside .menu-item-submenu.menu-item-open > .menu-submenu {
+        display: block !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    html[data-layout] #kt_aside .menu-link {
+        min-width: 0;
+        overflow: visible !important;
+    }
+
+    html[data-layout] #kt_aside .menu-text {
+        min-width: 0;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    html[data-layout] #kt_aside .menu-fav-toggle {
+        flex: 0 0 auto;
+        min-width: 28px;
+        min-height: 28px;
+        margin-inline-start: 0.25rem;
+    }
+
+    html[data-layout] #kt_aside .menu-icon,
+    html[data-layout] #kt_aside .menu-arrow {
+        flex: 0 0 auto;
+    }
+
+    html[data-layout] .wrapper {
+        padding-top: 0 !important;
+    }
+
+    html[data-layout] body.subheader-fixed.subheader-enabled .subheader {
+        top: var(--hdr-h) !important;
+    }
+
+    /* إخفاء زر تبديل الثيمات على الموبايل */
+    #layoutThemeToggle,
+    #layoutThemeDropdown {
+        display: none !important;
+    }
+}
+
+@media (max-width: 991.98px) and (min-width: 576px) {
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside {
+        width: min(88vw, 360px) !important;
+    }
+}
+
+/* ==================== قائمة اختيار الثيم ==================== */
+#layoutThemeDropdown { min-width: 210px; }
+#layoutThemeDropdown [data-layout-option] {
+    width: 100%; justify-content: flex-start; margin-bottom: 4px; text-align: start;
+}
+@media (max-width: 991.98px) { #layoutThemeDropdown { display: none !important; } }
+
+@media (min-width: 992px) {
+    #kt_aside_mobile_close { display: none !important; }
+
+    /* عرض عنوان الصفحة ومسارها في الهيدر الأبيض بدلاً من الشريط أسفل القائمة */
+    #kt_subheader { display: none !important; }
+    html:not([data-layout=topbar]):not([data-layout=compact]):not([data-layout=floating])
+        body.header-fixed.subheader-fixed.subheader-enabled .wrapper {
+        padding-top: var(--hdr-h) !important;
+    }
+
+    /* ==================== تحسينات السايدبار الافتراضي (sidebar) ==================== */
+    html[data-layout=sidebar] #kt_aside {
+        box-shadow: var(--sidebar-shadow) !important;
+        transition: var(--transition-smooth) !important;
+    }
+
+    html[data-layout=sidebar] #kt_header {
+        box-shadow: var(--header-shadow) !important;
+        backdrop-filter: blur(10px) !important;
+        background: rgba(255, 255, 255, 0.95) !important;
+    }
+
+    html[data-layout=sidebar] body.app-theme-dark #kt_header {
+        background: rgba(30, 30, 45, 0.95) !important;
+    }
+
+    html[data-layout=sidebar] .menu-link {
+        transition: var(--transition-smooth) !important;
+    }
+
+    html[data-layout=sidebar] .menu-link:hover {
+        transform: translateX(-4px) !important;
+    }
+
+    [dir=ltr] html[data-layout=sidebar] .menu-link:hover {
+        transform: translateX(4px) !important;
+    }
+
+    /* ==================== topbar + compact ==================== */
+    html:is([data-layout=topbar],[data-layout=compact]) .header { right: 0 !important; left: 0 !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .wrapper {
+        padding-right: 0 !important; padding-left: 0 !important;
+        padding-top: calc(var(--hdr-h) + var(--topnav-h)) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) body.subheader-fixed.subheader-enabled .subheader {
+        top: calc(var(--hdr-h) + var(--topnav-h)) !important; right: 0 !important; left: 0 !important;
+    }
+
+    /* ==================== floating ==================== */
+    html[data-layout=floating] .wrapper {
+        padding-top: calc(var(--hdr-h) + 10px) !important;
+    }
+    html[data-layout=floating] body.subheader-fixed.subheader-enabled .subheader {
+        top: var(--hdr-h) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside {
+        position: fixed !important; top: var(--hdr-h) !important; right: 0 !important; left: 0 !important; bottom: auto !important;
+        width: 100% !important; height: auto !important; padding: 0 !important; border: 0 !important;
+        background: linear-gradient(180deg, #101527 0%, #0a0d18 100%) !important;
+        box-shadow: 0 4px 20px rgba(0,0,0,.25) !important;
+        z-index: 96 !important; transform: none !important; display: block !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside::before,
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_brand,
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside_toggle,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-section,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-fav-toggle,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-item-parent,
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside_menu .ps__rail-y,
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside_menu .ps__rail-x { display: none !important; }
+
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside_menu_wrapper,
+    html:is([data-layout=topbar],[data-layout=compact]) #kt_aside_menu {
+        width: 100% !important; height: auto !important; max-height: none !important;
+        overflow: visible !important; margin: 0 !important; padding: 0 !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav {
+        display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+        align-items: center; gap: 2px; margin: 0 !important; padding: 6px 12px !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item { position: relative; flex: 0 0 auto; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link {
+        margin: 0 !important; padding: .5rem 1rem !important; border: 0 !important;
+        border-radius: 10px !important; background: transparent !important; display: flex; align-items: center;
+        transition: var(--transition-smooth) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link::before { display: none !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link .menu-text {
+        color: rgba(255,255,255,.9) !important; font-size: .87rem !important; font-weight: 600 !important; white-space: nowrap;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link .menu-icon {
+        margin-inline-end: .5rem !important; background: rgba(255,255,255,.08) !important; color: rgba(255,255,255,.85) !important;
+        border-radius: 8px !important; padding: 6px !important; width: 32px !important; height: 32px !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link:hover {
+        background: rgba(255,255,255,.12) !important;
+        transform: translateY(-2px) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item > .menu-link:hover .menu-icon {
+        background: rgba(54,153,255,.2) !important; color: #3699FF !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-active > .menu-link,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-here > .menu-link {
+        background: linear-gradient(135deg, #3699FF 0%, #1B7CD4 100%) !important;
+        box-shadow: 0 4px 12px rgba(54,153,255,.3) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-active > .menu-link .menu-text,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-here > .menu-link .menu-text,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-active > .menu-link .menu-icon,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-here > .menu-link .menu-icon { color: #fff !important; }
+
+    /* سهم صغير للقوائم الفرعية العلوية */
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-submenu > .menu-link > .menu-arrow { display: none !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav > .menu-item-submenu > .menu-link::after {
+        content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: .6rem;
+        margin-inline-start: .4rem; color: rgba(255,255,255,.7);
+    }
+
+    /* القوائم الفرعية: Dropdown عند المرور */
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu {
+        display: none !important; position: absolute !important; top: 100% !important;
+        inset-inline-start: 0 !important; inset-inline-end: auto !important;
+        width: auto !important; min-width: 240px; height: auto !important; max-height: 420px !important;
+        overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch; scrollbar-width: auto; scrollbar-color: #7b8494 #e5e9f0;
+        margin: 8px 0 0 !important; padding: .5rem !important; background: #fff !important;
+        border-radius: 14px !important; box-shadow: 0 8px 30px rgba(0,0,0,.15) !important; z-index: 1050;
+        border: 1px solid rgba(0,0,0,.05) !important;
+        animation: dropdownFade 0.2s ease-out !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu::-webkit-scrollbar { width: 10px; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu::-webkit-scrollbar-track { background: #e5e9f0; border-radius: 8px; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu::-webkit-scrollbar-thumb { background: #7b8494; border: 2px solid #e5e9f0; border-radius: 8px; }
+    @keyframes dropdownFade {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-item:hover > .menu-submenu { display: block !important; }
+    /* القوائم الفرعية المتداخلة داخل قائمة طويلة تتمدد داخلها حتى لا يقصها overflow */
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu .menu-item-submenu > .menu-submenu {
+        position: static !important; inset: auto !important; width: 100% !important; min-width: 0 !important;
+        height: auto !important; max-height: none !important; overflow: visible !important;
+        margin: 2px 0 !important; padding: .25rem .5rem !important;
+        border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+        background: transparent !important; animation: none !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu .menu-item-submenu:not(:hover):not(:focus-within):not(.menu-item-open) > .menu-submenu {
+        display: none !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu .menu-item-submenu:hover > .menu-submenu,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu .menu-item-submenu:focus-within > .menu-submenu,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-nav .menu-submenu .menu-item-submenu.menu-item-open > .menu-submenu {
+        display: block !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-subnav { padding: 0 !important; margin: 0 !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-item { position: relative; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-link {
+        margin: 2px 0 !important; padding: .55rem .9rem !important; border-radius: 8px !important; background: transparent !important;
+        transition: var(--transition-smooth) !important;
+    }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-link::before { display: none !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-text,
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-icon { color: #3F4254 !important; white-space: nowrap; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-link:hover { background: rgba(54,153,255,.08) !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-item-active > .menu-link { background: rgba(54,153,255,.12) !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) .menu-submenu .menu-item-active > .menu-link .menu-text { color: #3699FF !important; }
+
+    /* الوضع الليلي */
+    html:is([data-layout=topbar],[data-layout=compact]) body.app-theme-dark .menu-nav .menu-submenu { background: #1e1e2d !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) body.app-theme-dark .menu-submenu .menu-text,
+    html:is([data-layout=topbar],[data-layout=compact]) body.app-theme-dark .menu-submenu .menu-icon { color: #fff !important; }
+    html:is([data-layout=topbar],[data-layout=compact]) body.app-theme-dark .menu-submenu .menu-link:hover { background: rgba(255,255,255,.1) !important; }
+
+    /* compact: نفس الشريط لكن أصغر وبدون أيقونات */
+    html[data-layout=compact] { --topnav-h: 38px; }
+    html[data-layout=compact] .menu-nav { padding: 3px 10px !important; }
+    html[data-layout=compact] .menu-nav > .menu-item > .menu-link { padding: .25rem .6rem !important; }
+    html[data-layout=compact] .menu-nav > .menu-item > .menu-link .menu-icon { display: none !important; }
+    html[data-layout=compact] .menu-nav > .menu-item > .menu-link .menu-text { font-size: .78rem !important; }
+
+    /* ==================== mini ====================
+       يعتمد على كلاس aside-minimize الأصلي في Metronic (يضيفه layout-switcher.js وmaster)
+       والتوسع عند المرور من aside-minimize-hoverable الموجود أصلاً على body */
+
+    /* ==================== light + floating ==================== */
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside {
+        background: linear-gradient(180deg, #ffffff 0%, #f8f9fa 100%) !important;
+        border-inline-end: 1px solid rgba(0,0,0,.06) !important;
+        box-shadow: 4px 0 24px rgba(0,0,0,.08) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside::before,
+    html:is([data-layout=light],[data-layout=floating]) #kt_brand::after { display: none !important; }
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside .brand-toggle .svg-icon svg path { fill: currentColor !important; }
+    html:is([data-layout=light],[data-layout=floating]) .menu-nav .menu-link,
+    html:is([data-layout=light],[data-layout=floating]) .menu-subnav .menu-link {
+        color: #5E6278 !important; background: transparent !important; border-color: transparent !important;
+        transition: var(--transition-smooth) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-text { color: #5E6278 !important; }
+    html:is([data-layout=light],[data-layout=floating]) .menu-icon {
+        color: #7E8299 !important; background: rgba(54,153,255,.06) !important;
+        border-radius: 10px !important; transition: var(--transition-smooth) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-link:hover {
+        background: rgba(54,153,255,.06) !important;
+        transform: translateX(-3px) !important;
+    }
+    [dir=ltr] html:is([data-layout=light],[data-layout=floating]) .menu-link:hover {
+        transform: translateX(3px) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-link:hover .menu-icon {
+        background: rgba(54,153,255,.12) !important; color: #3699FF !important;
+        transform: scale(1.05) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-active > .menu-link,
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-here > .menu-link {
+        background: linear-gradient(135deg, rgba(54,153,255,.12) 0%, rgba(54,153,255,.06) 100%) !important;
+        box-shadow: 0 4px 12px rgba(54,153,255,.15) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-active > .menu-link .menu-text,
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-here > .menu-link .menu-text { color: #3699FF !important; }
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-active > .menu-link .menu-icon,
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-here > .menu-link .menu-icon {
+        background: #3699FF !important; color: #fff !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-active > .menu-link::before,
+    html:is([data-layout=light],[data-layout=floating]) .menu-item-here > .menu-link::before {
+        background: #3699FF !important; box-shadow: 0 0 8px rgba(54,153,255,.4) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-section .menu-text { color: #B5B5C3 !important; }
+    html:is([data-layout=light],[data-layout=floating]) .menu-submenu {
+        background: rgba(54,153,255,.04) !important;
+        border: 1px solid rgba(54,153,255,.08) !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) .menu-arrow,
+    html:is([data-layout=light],[data-layout=floating]) .menu-fav-toggle { color: #B5B5C3 !important; }
+
+    /* الشعار الأبيض (logo-light.png) داخل رأس داكن */
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside #kt_brand {
+        background: #101527 !important;
+        border-bottom: 0 !important;
+    }
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside .aside-brand-copy span,
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside .aside-brand-copy strong { color: rgba(255,255,255,.85) !important; }
+    html:is([data-layout=light],[data-layout=floating]) #kt_aside .brand-toggle {
+        background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.15) !important; color: #fff !important;
+    }
+
+    /* light/floating في الوضع الليلي */
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark #kt_aside { background: #1e1e2d !important; border-color: rgba(255,255,255,.1) !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-text { color: #fff !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-nav .menu-link,
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-subnav .menu-link { color: #fff !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-icon { color: #fff !important; background: rgba(255,255,255,.1) !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-link:hover { background: rgba(255,255,255,.1) !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-submenu { background: rgba(255,255,255,.05) !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-section .menu-text { color: rgba(255,255,255,.6) !important; }
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-item-active > .menu-link .menu-text,
+    html:is([data-layout=light],[data-layout=floating]) body.app-theme-dark .menu-item-here > .menu-link .menu-text { color: #fff !important; }
+
+    /* ==================== floating: بطاقة عائمة ==================== */
+    html[data-layout=floating] #kt_aside {
+        top: 85px !important;
+        bottom: auto !important;
+        height: calc(100vh - 110px) !important;
+        max-height: none !important;
+        inset-inline-start: 20px !important;
+        width: 260px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        border: 1px solid rgba(54,153,255,.15) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 8px 32px rgba(0,0,0,.1),
+                    0 0 0 1px rgba(54,153,255,.05) !important;
+        transition: var(--transition-smooth) !important;
+        background: linear-gradient(180deg, #1a1f35 0%, #121628 100%) !important;
+    }
+    html[data-layout=floating] #kt_aside:hover {
+        box-shadow: 0 12px 48px rgba(54,153,255,.15),
+                    0 0 0 1px rgba(54,153,255,.1) !important;
+        transform: translateY(-2px) !important;
+    }
+
+    /* الشعار جزء من البطاقة وليس مثبتاً بزاوية الصفحة */
+    html[data-layout=floating] #kt_aside #kt_brand {
+        position: relative !important;
+        top: auto !important; right: auto !important; left: auto !important; bottom: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        flex: 0 0 auto !important;
+        padding: 20px !important;
+        justify-content: center !important;
+        overflow: visible !important;
+        border-radius: 20px 20px 0 0 !important;
+        background: linear-gradient(135deg, #101527 0%, #0a0d18 50%, #101527 100%) !important;
+        border-bottom: 1px solid rgba(54,153,255,.1) !important;
+    }
+    html[data-layout=floating] #kt_aside #kt_brand::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 60%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #3699FF, transparent);
+        border-radius: 2px;
+    }
+    html[data-layout=floating] #kt_aside #kt_brand .aside-brand { width: 100% !important; justify-content: center !important; }
+    html[data-layout=floating] #kt_aside #kt_brand img {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: 100% !important;
+        max-height: 55px !important;
+        object-fit: contain !important;
+        margin: 0 auto !important;
+        filter: drop-shadow(0 4px 12px rgba(54,153,255,.3)) !important;
+    }
+    html[data-layout=floating] .aside-brand-copy,
+    html[data-layout=floating] #kt_aside_toggle,
+    html[data-layout=floating] #kt_aside .brand-toggle { display: none !important; }
+
+    /* التمرير داخل القائمة فقط */
+    html[data-layout=floating] #kt_aside #kt_aside_menu_wrapper {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin-top: 0 !important;
+        padding-top: 8px !important;
+        overflow: hidden !important;
+    }
+    html[data-layout=floating] #kt_aside #kt_aside_menu {
+        height: 100% !important;
+        max-height: 100% !important;
+        margin-top: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: 0 12px 20px !important;
+    }
+    html[data-layout=floating] #kt_aside #kt_aside_menu::-webkit-scrollbar {
+        width: 5px;
+    }
+    html[data-layout=floating] #kt_aside #kt_aside_menu::-webkit-scrollbar-track {
+        background: rgba(255,255,255,.03);
+        border-radius: 4px;
+    }
+    html[data-layout=floating] #kt_aside #kt_aside_menu::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #3699FF, #1BC5BD);
+        border-radius: 4px;
+    }
+    html[data-layout=floating] #kt_aside #kt_aside_menu::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, #1B7CD4, #1BC5BD);
+    }
+
+    /* تحسين عناصر القائمة في Floating */
+    html[data-layout=floating] .menu-nav {
+        padding: 0 !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link {
+        margin: 0 !important;
+        padding: .65rem .85rem !important;
+        border-radius: 12px !important;
+        background: rgba(255,255,255,.03) !important;
+        border: 1px solid rgba(255,255,255,.05) !important;
+        transition: var(--transition-smooth) !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link::before {
+        display: none !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link .menu-text {
+        color: rgba(255,255,255,.85) !important;
+        font-size: .88rem !important;
+        font-weight: 600 !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link .menu-icon {
+        background: rgba(54,153,255,.12) !important;
+        color: #3699FF !important;
+        border-radius: 10px !important;
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 1rem !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link:hover {
+        background: rgba(54,153,255,.12) !important;
+        border-color: rgba(54,153,255,.2) !important;
+        transform: translateX(-4px) !important;
+    }
+    [dir=ltr] html[data-layout=floating] .menu-nav > .menu-item > .menu-link:hover {
+        transform: translateX(4px) !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item > .menu-link:hover .menu-icon {
+        background: #3699FF !important;
+        color: #fff !important;
+        transform: scale(1.1) !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item-active > .menu-link,
+    html[data-layout=floating] .menu-nav > .menu-item-here > .menu-link {
+        background: linear-gradient(135deg, #3699FF 0%, #1B7CD4 100%) !important;
+        border-color: transparent !important;
+        box-shadow: 0 4px 16px rgba(54,153,255,.35) !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item-active > .menu-link .menu-text,
+    html[data-layout=floating] .menu-nav > .menu-item-here > .menu-link .menu-text {
+        color: #fff !important;
+    }
+    html[data-layout=floating] .menu-nav > .menu-item-active > .menu-link .menu-icon,
+    html[data-layout=floating] .menu-nav > .menu-item-here > .menu-link .menu-icon {
+        background: rgba(255,255,255,.2) !important;
+        color: #fff !important;
+    }
+
+    /* القوائم الفرعية في Floating */
+    html[data-layout=floating] .menu-submenu {
+        background: rgba(255,255,255,.04) !important;
+        border: 1px solid rgba(54,153,255,.1) !important;
+        border-radius: 12px !important;
+        margin: 0 !important;
+        padding: .4rem !important;
+    }
+    html[data-layout=floating] .menu-submenu .menu-link {
+        padding: .5rem .75rem !important;
+        border-radius: 8px !important;
+    }
+    html[data-layout=floating] .menu-submenu .menu-link:hover {
+        background: rgba(54,153,255,.1) !important;
+    }
+    html[data-layout=floating] .menu-submenu .menu-item-active > .menu-link {
+        background: rgba(54,153,255,.15) !important;
+    }
+
+    /* أقسام القائمة في Floating */
+    html[data-layout=floating] .menu-section {
+        margin: 1rem 0 .5rem !important;
+        padding: 0 .75rem !important;
+    }
+    html[data-layout=floating] .menu-section .menu-text {
+        color: rgba(255,255,255,.5) !important;
+        font-size: .72rem !important;
+        letter-spacing: .8px !important;
+        text-transform: uppercase !important;
+    }
+    html[data-layout=floating] .menu-section .menu-text::before {
+        width: 8px !important;
+        height: 8px !important;
+        background: #3699FF !important;
+        box-shadow: 0 0 8px rgba(54,153,255,.5) !important;
+    }
+
+    /* زر النجمة المفضلة في Floating */
+    html[data-layout=floating] .menu-fav-toggle {
+        color: rgba(255,255,255,.3) !important;
+        transition: var(--transition-smooth) !important;
+    }
+    html[data-layout=floating] .menu-link:hover .menu-fav-toggle {
+        color: rgba(255,255,255,.6) !important;
+    }
+    html[data-layout=floating] .menu-fav-toggle.is-favorite {
+        color: #FFD54F !important;
+    }
+    html[data-layout=floating] .menu-fav-toggle:hover {
+        transform: scale(1.2) !important;
+    }
+
+    /* ==================== تحسينات الهيدر في جميع الثيمات ==================== */
+    /* تأثيرات زر تبديل الثيمات */
+    #layoutThemeToggle {
+        transition: var(--transition-smooth) !important;
+    }
+    #layoutThemeToggle:hover {
+        background: rgba(54,153,255,.1) !important;
+        transform: rotate(15deg) !important;
+    }
+    #layoutThemeToggle:active {
+        transform: rotate(30deg) !important;
+    }
+
+    /* تحسين القائمة المنسدلة للثيمات */
+    #layoutThemeDropdown {
+        animation: slideDown 0.2s ease-out !important;
+    }
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    #layoutThemeDropdown [data-layout-option] {
+        transition: var(--transition-smooth) !important;
+    }
+    #layoutThemeDropdown [data-layout-option]:hover {
+        background: rgba(54,153,255,.08) !important;
+        transform: translateX(-4px) !important;
+    }
+    [dir=ltr] #layoutThemeDropdown [data-layout-option]:hover {
+        transform: translateX(4px) !important;
+    }
+    #layoutThemeDropdown [data-layout-option].active {
+        background: linear-gradient(135deg, rgba(54,153,255,.15) 0%, rgba(54,153,255,.08) 100%) !important;
+        border: 1px solid rgba(54,153,255,.2) !important;
+    }
+    #layoutThemeDropdown [data-layout-option].active .svg-icon {
+        color: #3699FF !important;
+    }
+
+    /* تحسين زر الوضع الليلي */
+    #appThemeToggle {
+        transition: var(--transition-smooth) !important;
+    }
+    #appThemeToggle:hover {
+        background: rgba(54,153,255,.1) !important;
+        transform: scale(1.1) !important;
+    }
+    #appThemeToggle:active {
+        transform: scale(0.95) !important;
+    }
+
+    /* تحسين زر الإشعارات */
+    #kt_quick_notifications_toggle {
+        transition: var(--transition-smooth) !important;
+    }
+    #kt_quick_notifications_toggle:hover {
+        background: rgba(54,153,255,.1) !important;
+        transform: scale(1.05) !important;
+    }
+
+    /* تحسين زر المستخدم */
+    #kt_quick_user_toggle {
+        transition: var(--transition-smooth) !important;
+    }
+    #kt_quick_user_toggle:hover {
+        background: rgba(54,153,255,.1) !important;
+    }
+}
