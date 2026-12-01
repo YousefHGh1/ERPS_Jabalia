@@ -127,7 +127,7 @@ class HomeController extends Controller
                 ->groupByRaw("CASE
                     WHEN employees.department_id IS NULL OR departments.id IS NULL THEN 'غير محدد'
                     ELSE departments.name
-                END, employees.department_id")
+                END, employees.department_id, departments.id")
                 ->get()
                 ->map(fn ($row) => [
                     'name' => (string) $row->name,
