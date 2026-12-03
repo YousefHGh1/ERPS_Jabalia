@@ -7,10 +7,18 @@ use App\Models\CollectionDiscountRule;
 use App\Models\CollectionPayment;
 use App\Models\CollectionPaymentItem;
 use App\Models\Mokalaf;
+use App\Models\User;
 use App\Services\CollectionDiscountService;
+use App\Http\Requests\StoreCollectionPaymentRequest;
+use App\Http\Requests\StoreCollectionChargeRequest;
+use App\Http\Requests\UpdateMokalafIdentifiersRequest;
+use App\Notifications\CollectionPaymentCreated;
+use App\Notifications\CollectionPaymentCancelled;
+use App\Notifications\LargePaymentNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Str;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class CollectionController extends Controller
@@ -77,26 +85,17 @@ class CollectionController extends Controller
         return view('collection.show', compact('mokalaf', 'balances', 'rules', 'payments', 'charges'));
     }
 
-    public function updateIdentifiers(Request $request, Mokalaf $mokalaf)
+    public function updateIdentifiers(UpdateMokalafIdentifiersRequest $request, Mokalaf $mokalaf)
     {
-        abort_unless($request->user()->can('collection.charge'), 403);
-        $data = $request->validate([
-            'collection_file_no' => ['nullable', 'string', 'max:100'],
-            'collection_old_service_no' => ['nullable', 'string', 'max:100'],
-        ]);
+        $data = $request->validated();
         DB::transaction(fn () => $mokalaf->update($data));
         activity()->performedOn($mokalaf)->causedBy($request->user())->withProperties($data)->log('تحديث أرقام ملف الجباية للمكلف');
         return back()->with('success', 'تم تحديث أرقام ملف الجباية للمكلف.');
     }
 
-    public function storeCharge(Request $request, Mokalaf $mokalaf)
+    public function storeCharge(StoreCollectionChargeRequest $request, Mokalaf $mokalaf)
     {
-        abort_unless($request->user()->can('collection.charge'), 403);
-        $data = $request->validate([
-            'service_type' => ['required', 'in:' . implode(',', array_keys(config('collection.services')))],
-            'amount' => ['required', 'numeric', 'not_in:0'], 'kind' => ['required', 'in:opening,invoice,adjustment'],
-            'period_date' => ['required', 'date'], 'description' => ['nullable', 'string', 'max:255'],
-        ], ['amount.not_in' => 'المبلغ يجب ألا يساوي صفراً.']);
+        $data = $request->validated();
         $charge = DB::transaction(fn () => $mokalaf->collectionCharges()->create($data + ['created_by' => $request->user()->id]));
         activity()->performedOn($charge)->causedBy($request->user())->log('إضافة استحقاق جباية');
         return back()->with('success', 'تم تسجيل الاستحقاق.');
@@ -108,17 +107,36 @@ class CollectionController extends Controller
         return response()->json($discounts->preview($mokalaf, $data['amounts'] ?? [], $request->input('paid_at')));
     }
 
-    public function storePayment(Request $request, Mokalaf $mokalaf, CollectionDiscountService $discounts)
+    /**
+     * الحصول على الخصومات المتاحة لكل خدمة
+     */
+    public function getAvailableDiscounts(Request $request, Mokalaf $mokalaf, CollectionDiscountService $discounts)
     {
-        abort_unless($request->user()->can('collection.pay'), 403);
-        $services = implode(',', array_keys(config('collection.services')));
-        $data = $request->validate([
-            'paid_at' => ['required', 'date'], 'method' => ['required', 'in:' . implode(',', array_keys(config('collection.methods')))],
-            'reference' => ['nullable', 'string', 'max:100'], 'notes' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array'], 'items.*.service_type' => ['required', 'distinct', 'in:' . $services],
-            'items.*.amount' => ['required', 'numeric', 'min:0'], 'items.*.discount_type' => ['nullable', 'in:auto,manual,none'],
-            'items.*.manual_discount' => ['nullable', 'numeric', 'min:0'], 'items.*.discount_reason' => ['nullable', 'string', 'max:255'],
-        ]);
+        $balances = $mokalaf->collectionBalances();
+        $paidAt = $request->input('paid_at', now()->toDateString());
+
+        $availableDiscounts = [];
+        foreach (config('collection.services', []) as $service => $label) {
+            $balance = max(0, (float) ($balances[$service] ?? 0));
+
+            if ($balance > 0) {
+                $preview = $discounts->preview($mokalaf, [$service => ['amount' => $balance]], $paidAt);
+                $availableDiscounts[$service] = [
+                    'label' => $label,
+                    'balance' => $balance,
+                    'available_discount' => $preview[$service]['discount'] ?? 0,
+                    'requires_approval' => $preview[$service]['requires_approval'] ?? false,
+                    'rule_id' => $preview[$service]['rule_id'] ?? null,
+                ];
+            }
+        }
+
+        return response()->json($availableDiscounts);
+    }
+
+    public function storePayment(StoreCollectionPaymentRequest $request, Mokalaf $mokalaf, CollectionDiscountService $discounts)
+    {
+        $data = $request->validated();
         $payment = DB::transaction(function () use ($mokalaf, $request, $data, $discounts) {
             $mokalaf = Mokalaf::whereKey($mokalaf->id)->lockForUpdate()->firstOrFail();
             $balances = $mokalaf->collectionBalances();
@@ -157,6 +175,21 @@ class CollectionController extends Controller
             return $payment;
         });
         activity()->performedOn($payment)->causedBy($request->user())->withProperties(['status' => $payment->status, 'total' => $payment->total, 'discount_total' => $payment->discount_total])->log('إنشاء سند جباية');
+
+        // إرسال إشعارات
+        if ($payment->status === 'pending_approval') {
+            // إشعار للموظفين الذين لديهم صلاحية اعتماد الخصومات
+            $approvers = User::permission('collection.approve_discount')->get();
+            Notification::send($approvers, new CollectionPaymentCreated($payment));
+        } else {
+            // إشعار للإدارة عن الدفعات الكبيرة
+            $largePaymentThreshold = config('collection.large_payment_threshold', 5000);
+            if ($payment->total >= $largePaymentThreshold) {
+                $admins = User::permission('collection.view')->get();
+                Notification::send($admins, new LargePaymentNotification($payment, $largePaymentThreshold));
+            }
+        }
+
         return redirect()->route('collection.receipt', $payment)->with('success', $payment->status === 'pending_approval' ? 'حُفظ السند بانتظار الاعتماد.' : 'تم إنشاء سند القبض.');
     }
 
@@ -177,6 +210,11 @@ class CollectionController extends Controller
             $payment->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id, 'cancel_reason' => $data['cancel_reason']]);
         });
         activity()->performedOn($payment)->causedBy($request->user())->withProperties(['reason' => $data['cancel_reason']])->log('إلغاء سند جباية');
+
+        // إشعار للإدارة عن إلغاء السند
+        $admins = User::permission('collection.view')->get();
+        Notification::send($admins, new CollectionPaymentCancelled($payment, $data['cancel_reason']));
+
         return back()->with('success', 'تم إلغاء السند وإرجاع أثره إلى الرصيد.');
     }
 

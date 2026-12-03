@@ -26,5 +26,6 @@ Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->pref
     Route::put('/{mokalaf}/identifiers', [CollectionController::class, 'updateIdentifiers'])->name('identifiers.update');
     Route::post('/{mokalaf}/charges', [CollectionController::class, 'storeCharge'])->name('charges.store');
     Route::post('/{mokalaf}/preview-discount', [CollectionController::class, 'previewDiscount'])->name('preview-discount');
+    Route::get('/{mokalaf}/available-discounts', [CollectionController::class, 'getAvailableDiscounts'])->name('available-discounts');
     Route::post('/{mokalaf}/payments', [CollectionController::class, 'storePayment'])->name('payments.store');
 });

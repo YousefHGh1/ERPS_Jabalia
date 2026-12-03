@@ -7,10 +7,15 @@ use App\Services\RequestService;
 use App\Services\CentralTreasuryPaymentService;
 use App\Services\CacheService;
 use App\Services\SecurityService;
+use App\Services\CollectionCacheService;
 use App\Observers\RequestObserver;
 use App\Observers\EmployeeObserver;
+use App\Observers\CollectionPaymentObserver;
+use App\Observers\CollectionChargeObserver;
 use App\Models\Request;
 use App\Models\Employee;
+use App\Models\CollectionPayment;
+use App\Models\CollectionCharge;
 use App\View\Composers\HomeDashboardComposer;
 use App\View\Composers\SidebarComposer;
 use Illuminate\Support\Facades\Cache;
@@ -43,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SecurityService::class, function ($app) {
             return new SecurityService();
         });
+
+        // تسجيل Collection Cache Service
+        $this->app->singleton(CollectionCacheService::class, function ($app) {
+            return new CollectionCacheService();
+        });
     }
 
     /**
@@ -55,6 +65,8 @@ class AppServiceProvider extends ServiceProvider
         // تسجيل Observers لمسح الكاش تلقائياً
         Request::observe(RequestObserver::class);
         Employee::observe(EmployeeObserver::class);
+        CollectionPayment::observe(CollectionPaymentObserver::class);
+        CollectionCharge::observe(CollectionChargeObserver::class);
 
         // تجاوز صفحات الإعدادات (الصلاحيات، الأدوار، المستخدمين) بتصميم محسن
         View::addNamespace('PermissionsUI', resource_path('views/settings'));

@@ -62,16 +62,63 @@
         <div class="col-xl-6 mb-3"><article class="collection-panel collection-action-panel collection-action-panel--payment">
             <div class="collection-panel-head"><div class="collection-panel-title-icon"><i class="fas fa-cash-register"></i></div><div class="flex-grow-1"><h3>تسجيل سند قبض</h3><small>تسجيل دفعة وتوزيعها على الخدمات</small></div>@can('collection.pay')<button type="button" id="fill-balances" class="btn btn-sm btn-outline-primary"><i class="fas fa-wand-magic-sparkles ml-1"></i> تعبئة الأرصدة</button>@endcan</div>
             <div class="collection-panel-body">@can('collection.pay')<form method="POST" action="{{ route('collection.payments.store',$mokalaf) }}" id="payment-form">@csrf
-                <div class="form-row"><div class="form-group col-md-4"><label>تاريخ السند</label><input class="form-control" type="datetime-local" name="paid_at" value="{{ now()->format('Y-m-d\TH:i') }}" required></div><div class="form-group col-md-4"><label>طريقة الدفع</label><select class="custom-select" name="method">@foreach(config('collection.methods') as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div><div class="form-group col-md-4"><label>رقم المرجع</label><input class="form-control" name="reference" placeholder="اختياري"></div></div>
-                <div class="table-responsive"><table class="table table-sm collection-table mb-3"><thead><tr><th>الخدمة</th><th>الرصيد الحالي</th><th>المقبوض</th><th>الخصم</th></tr></thead><tbody>
+                <div class="form-row"><div class="form-group col-md-4"><label>تاريخ السند</label><input class="form-control" type="datetime-local" name="paid_at" value="{{ now()->format('Y-m-d\TH:i') }}" required id="paid_at"></div><div class="form-group col-md-4"><label>طريقة الدفع</label><select class="custom-select" name="method">@foreach(config('collection.methods') as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div><div class="form-group col-md-4"><label>رقم المرجع</label><input class="form-control" name="reference" placeholder="اختياري"></div></div>
+
+                <!-- اقتراحات سريعة -->
+                <div class="mb-3">
+                    <label class="small text-muted mb-2">اقتراحات سريعة:</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-fill" data-percentage="100">
+                            <i class="fas fa-check-double ml-1"></i> الدفع الكامل
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-fill" data-percentage="75">
+                            <i class="fas fa-percentage ml-1"></i> 75%
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-fill" data-percentage="50">
+                            <i class="fas fa-percentage ml-1"></i> 50%
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-fill" data-percentage="25">
+                            <i class="fas fa-percentage ml-1"></i> 25%
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-warning quick-fill" data-percentage="0">
+                            <i class="fas fa-eraser ml-1"></i> مسح
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive"><table class="table table-sm collection-table mb-3"><thead><tr><th>الخدمة</th><th>الرصيد الحالي</th><th>المقبوض</th><th>الخصم</th><th>الحالة</th></tr></thead><tbody>
                     @foreach(config('collection.services') as $key=>$label)
                         @php($balance=(float)($balances[$key]??0))
-                        <tr><td><span class="font-weight-bold">{{ $label }}</span><input type="hidden" name="items[{{ $loop->index }}][service_type]" value="{{ $key }}"></td><td class="text-nowrap">{{ number_format($balance,2) }}</td><td><input type="number" step="0.01" min="0" class="form-control form-control-sm pay-amount" name="items[{{ $loop->index }}][amount]" value="0" aria-label="المقبوض من {{ $label }}"></td><td><div class="d-flex" style="gap:5px"><select class="custom-select custom-select-sm discount-type" name="items[{{ $loop->index }}][discount_type]" aria-label="نوع الخصم من {{ $label }}"><option value="auto">تلقائي</option><option value="none">بدون</option>@can('collection.discount')<option value="manual">يدوي</option>@endcan</select><input type="number" step="0.01" min="0" class="form-control form-control-sm manual-discount d-none" name="items[{{ $loop->index }}][manual_discount]" value="0" placeholder="يدوي" aria-label="خصم يدوي"></div><input class="form-control form-control-sm mt-1 discount-reason d-none" name="items[{{ $loop->index }}][discount_reason]" placeholder="سبب الخصم اليدوي"></td></tr>
+                        <tr data-service="{{ $key }}" data-balance="{{ $balance }}">
+                            <td><span class="font-weight-bold">{{ $label }}</span><input type="hidden" name="items[{{ $loop->index }}][service_type]" value="{{ $key }}"></td>
+                            <td class="text-nowrap">{{ number_format($balance,2) }}</td>
+                            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm pay-amount" name="items[{{ $loop->index }}][amount]" value="0" aria-label="المقبوض من {{ $label }}"></td>
+                            <td><div class="d-flex" style="gap:5px"><select class="custom-select custom-select-sm discount-type" name="items[{{ $loop->index }}][discount_type]" aria-label="نوع الخصم من {{ $label }}"><option value="auto">تلقائي</option><option value="none">بدون</option>@can('collection.discount')<option value="manual">يدوي</option>@endcan</select><input type="number" step="0.01" min="0" class="form-control form-control-sm manual-discount d-none" name="items[{{ $loop->index }}][manual_discount]" value="0" placeholder="يدوي" aria-label="خصم يدوي"></div><input class="form-control form-control-sm mt-1 discount-reason d-none" name="items[{{ $loop->index }}][discount_reason]" placeholder="سبب الخصم اليدوي"></td>
+                            <td class="text-center">
+                                <span class="balance-status badge badge-secondary" data-service="{{ $key }}">-</span>
+                            </td>
+                        </tr>
                     @endforeach
                 </tbody></table></div>
-                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px"><span><i class="fas fa-circle-info text-info ml-1"></i><span id="discount-preview" class="text-muted">الخصم الآلي المتوقع: 0.00</span></span><strong>المقبوض النقدي: <span id="payment-total">0.00</span> ₪</strong></div>
+
+                <!-- رسائل التحذير والمعلومات -->
+                <div id="payment-alerts" class="mb-3"></div>
+
+                <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap:8px">
+                    <div>
+                        <i class="fas fa-circle-info text-info ml-1"></i>
+                        <span id="discount-preview" class="text-muted">الخصم الآلي المتوقع: 0.00 ₪</span>
+                        <br>
+                        <small id="available-discounts" class="text-muted"></small>
+                    </div>
+                    <div class="text-left">
+                        <div class="small text-muted">المقبوض النقدي</div>
+                        <strong class="h4 mb-0"><span id="payment-total">0.00</span> ₪</strong>
+                    </div>
+                </div>
+
                 <div class="form-group"><label>ملاحظات السند</label><textarea class="form-control" name="notes" rows="2" placeholder="ملاحظات إضافية (اختياري)"></textarea></div>
-                <button class="btn btn-success px-4"><i class="fas fa-floppy-disk ml-1"></i> حفظ السند</button>
+                <button type="submit" class="btn btn-success px-4" id="submit-payment"><i class="fas fa-floppy-disk ml-1"></i> حفظ السند</button>
             </form>@else<span class="text-muted">لا تملك صلاحية تسجيل سند قبض.</span>@endcan</div>
         </article></div>
 
@@ -103,14 +150,232 @@
 @push('js')
 <script>
 (() => {
-    const form=document.querySelector('#payment-form'); if(!form)return;
-    const total=document.querySelector('#payment-total'); const preview=document.querySelector('#discount-preview'); let timer;
-    const updateTotal=()=>{const amount=[...form.querySelectorAll('.pay-amount')].reduce((sum,input)=>sum+(Number(input.value)||0),0);total.textContent=amount.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
-    const updatePreview=()=>{clearTimeout(timer);timer=setTimeout(async()=>{const amounts={};form.querySelectorAll('tbody tr').forEach(row=>{amounts[row.querySelector('[name$="[service_type]"]').value]={amount:row.querySelector('.pay-amount').value}});try{const response=await fetch(@json(route('collection.preview-discount',$mokalaf)),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':@json(csrf_token()),'Accept':'application/json'},body:JSON.stringify({amounts,paid_at:form.querySelector('[name="paid_at"]').value})});if(!response.ok)return;const data=await response.json();const amount=Object.values(data).reduce((sum,item)=>sum+Number(item.discount||0),0);preview.textContent='الخصم الآلي المتوقع: '+amount.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪';}catch(error){}},300);};
-    form.addEventListener('input',event=>{if(event.target.classList.contains('pay-amount'))updateTotal();updatePreview();});
-    form.addEventListener('change',event=>{if(event.target.classList.contains('discount-type')){const row=event.target.closest('tr');row.querySelector('.manual-discount').classList.toggle('d-none',event.target.value!=='manual');row.querySelector('.discount-reason').classList.toggle('d-none',event.target.value!=='manual');}updatePreview();});
-    document.querySelector('#fill-balances')?.addEventListener('click',()=>{form.querySelectorAll('tbody tr').forEach(row=>{const amount=row.querySelector('.pay-amount');const balance=Number(row.children[1].textContent.replace(/,/g,''))||0;amount.value=Math.max(0,balance).toFixed(2);});updateTotal();updatePreview();});
+    const form = document.querySelector('#payment-form');
+    if (!form) return;
+
+    const totalEl = document.querySelector('#payment-total');
+    const previewEl = document.querySelector('#discount-preview');
+    const availableDiscountsEl = document.querySelector('#available-discounts');
+    const alertsEl = document.querySelector('#payment-alerts');
+    const submitBtn = document.querySelector('#submit-payment');
+    let timer;
+
+    // الحصول على الأرصدة من الجدول
+    const getBalances = () => {
+        const balances = {};
+        form.querySelectorAll('tbody tr').forEach(row => {
+            const service = row.dataset.service;
+            const balance = parseFloat(row.dataset.balance) || 0;
+            balances[service] = balance;
+        });
+        return balances;
+    };
+
+    // تحديث المجموع
+    const updateTotal = () => {
+        const amount = [...form.querySelectorAll('.pay-amount')]
+            .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+        totalEl.textContent = amount.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        return amount;
+    };
+
+    // التحقق من الرصيد
+    const validateBalances = () => {
+        const balances = getBalances();
+        const alerts = [];
+        let hasError = false;
+        let hasWarning = false;
+
+        form.querySelectorAll('tbody tr').forEach(row => {
+            const service = row.dataset.service;
+            const balance = balances[service];
+            const amount = parseFloat(row.querySelector('.pay-amount').value) || 0;
+            const discountType = row.querySelector('.discount-type').value;
+            const manualDiscount = parseFloat(row.querySelector('.manual-discount').value) || 0;
+            const statusEl = row.querySelector('.balance-status');
+
+            const totalDeduction = amount + manualDiscount;
+
+            if (totalDeduction > balance && balance > 0) {
+                hasError = true;
+                statusEl.className = 'balance-status badge badge-danger';
+                statusEl.textContent = 'تجاوز الرصيد';
+                alerts.push(`الخدمة "${service}": المبلغ (${totalDeduction}) يتجاوز الرصيد (${balance})`);
+            } else if (totalDeduction === balance && balance > 0) {
+                statusEl.className = 'balance-status badge badge-success';
+                statusEl.textContent = 'دفع كامل';
+            } else if (totalDeduction > 0 && totalDeduction < balance) {
+                statusEl.className = 'balance-status badge badge-info';
+                statusEl.textContent = 'دفع جزئي';
+                hasWarning = true;
+                alerts.push(`الخدمة "${service}": دفع جزئي (${totalDeduction} من ${balance})`);
+            } else {
+                statusEl.className = 'balance-status badge badge-secondary';
+                statusEl.textContent = '-';
+            }
+        });
+
+        // عرض التنبيهات
+        if (alerts.length > 0) {
+            const alertClass = hasError ? 'alert-danger' : 'alert-warning';
+            const alertIcon = hasError ? 'fa-times-circle' : 'fa-exclamation-triangle';
+            const alertTitle = hasError ? 'خطأ:' : 'تنبيه:';
+
+            alertsEl.innerHTML = `
+                <div class="alert ${alertClass} border">
+                    <i class="fas ${alertIcon} ml-1"></i>
+                    <strong>${alertTitle}</strong>
+                    <ul class="mb-0 mt-1">
+                        ${alerts.map(alert => `<li>${alert}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            submitBtn.disabled = hasError;
+        } else {
+            alertsEl.innerHTML = '';
+            submitBtn.disabled = false;
+        }
+
+        return !hasError;
+    };
+
+    // تحديث معاينة الخصم
+    const updatePreview = async () => {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+            const amounts = {};
+            form.querySelectorAll('tbody tr').forEach(row => {
+                const service = row.querySelector('[name$="[service_type]"]').value;
+                const amount = row.querySelector('.pay-amount').value;
+                const discountType = row.querySelector('.discount-type').value;
+                amounts[service] = {
+                    amount: amount,
+                    discount_type: discountType
+                };
+            });
+
+            try {
+                const response = await fetch(@json(route('collection.preview-discount', $mokalaf)), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': @json(csrf_token()),
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        amounts,
+                        paid_at: form.querySelector('[name="paid_at"]').value
+                    })
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                const totalDiscount = Object.values(data).reduce((sum, item) => sum + Number(item.discount || 0), 0);
+                previewEl.textContent = 'الخصم الآلي المتوقع: ' + totalDiscount.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }) + ' ₪';
+
+                // عرض الخصومات المتاحة لكل خدمة مع مؤشرات
+                const discountInfo = Object.entries(data)
+                    .filter(([service, item]) => item.discount > 0)
+                    .map(([service, item]) => {
+                        const serviceName = form.querySelector(`tr[data-service="${service}"]`)?.querySelector('td:first-child span')?.textContent || service;
+                        const requiresApproval = item.requires_approval ? ' (يحتاج موافقة)' : '';
+                        return `${serviceName}: ${item.discount} ₪${requiresApproval}`;
+                    });
+
+                if (discountInfo.length > 0) {
+                    availableDiscountsEl.innerHTML = 'الخصومات المتاحة: ' + discountInfo.join('، ');
+                } else {
+                    availableDiscountsEl.textContent = '';
+                }
+
+                // تحديث حالات الأزرار لعرض الخصومات المتاحة
+                Object.entries(data).forEach(([service, item]) => {
+                    const row = form.querySelector(`tr[data-service="${service}"]`);
+                    if (row && item.discount > 0) {
+                        const discountTypeSelect = row.querySelector('.discount-type');
+                        if (discountTypeSelect.value === 'none') {
+                            // اقتراح بتغيير النوع إلى تلقائي إذا كان هناك خصم متاح
+                            const tooltip = row.querySelector('.discount-tooltip');
+                            if (!tooltip) {
+                                const tooltipDiv = document.createElement('div');
+                                tooltipDiv.className = 'discount-tooltip text-muted small mt-1';
+                                tooltipDiv.innerHTML = `<i class="fas fa-info-circle ml-1"></i> خصم متاح: ${item.discount} ₪`;
+                                row.querySelector('td:nth-child(4)').appendChild(tooltipDiv);
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error fetching discount preview:', error);
+            }
+        }, 300);
+    };
+
+    // تعبئة النسبة المحددة
+    const fillPercentage = (percentage) => {
+        form.querySelectorAll('tbody tr').forEach(row => {
+            const balance = parseFloat(row.dataset.balance) || 0;
+            const amountInput = row.querySelector('.pay-amount');
+
+            if (percentage === 0) {
+                amountInput.value = '';
+            } else {
+                amountInput.value = (balance * percentage / 100).toFixed(2);
+            }
+        });
+
+        updateTotal();
+        validateBalances();
+        updatePreview();
+    };
+
+    // أزرار الاقتراحات السريعة
+    document.querySelectorAll('.quick-fill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const percentage = parseInt(btn.dataset.percentage);
+            fillPercentage(percentage);
+        });
+    });
+
+    // زر تعبئة الأرصدة الكاملة
+    document.querySelector('#fill-balances')?.addEventListener('click', () => {
+        fillPercentage(100);
+    });
+
+    // أحداث الإدخال
+    form.addEventListener('input', event => {
+        if (event.target.classList.contains('pay-amount')) {
+            updateTotal();
+            validateBalances();
+            updatePreview();
+        }
+    });
+
+    // أحداث التغيير
+    form.addEventListener('change', event => {
+        if (event.target.classList.contains('discount-type')) {
+            const row = event.target.closest('tr');
+            row.querySelector('.manual-discount').classList.toggle('d-none', event.target.value !== 'manual');
+            row.querySelector('.discount-reason').classList.toggle('d-none', event.target.value !== 'manual');
+            validateBalances();
+            updatePreview();
+        }
+
+        if (event.target.id === 'paid_at') {
+            updatePreview();
+        }
+    });
+
+    // تهيئة أولية
     updateTotal();
+    validateBalances();
 })();
 </script>
 @endpush
