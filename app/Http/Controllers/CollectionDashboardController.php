@@ -7,8 +7,9 @@ use App\Models\CollectionPayment;
 use App\Models\CollectionPaymentItem;
 use App\Models\Mokalaf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class CollectionDashboardController extends Controller
 {
@@ -118,7 +119,7 @@ class CollectionDashboardController extends Controller
         $previousMonthSamePeriod = CollectionPayment::where('status', 'posted')
             ->whereBetween('paid_at', [
                 $previousMonthStart,
-                $previousMonthStart->copy()->addDays($today->day - 1)->endOfDay()
+                $previousMonthStart->copy()->addDays($today->day - 1)->endOfDay(),
             ])
             ->sum('total');
 
@@ -257,17 +258,8 @@ class CollectionDashboardController extends Controller
     private function getArrearsStats(): array
     {
         $today = today();
-        $mokalafsWithBalances = Mokalaf::withCollectionBalance()
-            ->get()
-            ->filter(function ($mokalaf) {
-                $totalBalance = 0;
-                foreach ($mokalaf->collectionBalances() as $balance) {
-                    $totalBalance += $balance;
-                }
-                return $totalBalance > 0;
-            });
-
         $totalArrears = 0;
+        $mokalafsWithArrears = 0;
         $arrearsByDelay = [
             '1-30_days' => 0,
             '31-60_days' => 0,
@@ -275,34 +267,49 @@ class CollectionDashboardController extends Controller
             '90+_days' => 0,
         ];
 
-        foreach ($mokalafsWithBalances as $mokalaf) {
-            $lastPayment = $mokalaf->collectionPayments()
-                ->where('status', 'posted')
-                ->latest('paid_at')
-                ->first();
+        Mokalaf::query()
+            ->select('mokalafs.id')
+            ->withCollectionBalance()
+            ->addSelect([
+                'last_posted_payment_at' => CollectionPayment::query()
+                    ->select('paid_at')
+                    ->whereColumn('mokalaf_id', 'mokalafs.id')
+                    ->where('status', 'posted')
+                    ->latest('paid_at')
+                    ->limit(1),
+            ])
+            ->chunk(500, function ($mokalafs) use ($today, &$totalArrears, &$mokalafsWithArrears, &$arrearsByDelay) {
+                foreach ($mokalafs as $mokalaf) {
+                    $balance = round(
+                        (float) ($mokalaf->collection_charges_total ?? 0)
+                            - (float) ($mokalaf->collection_payments_total ?? 0),
+                        2
+                    );
 
-            if ($lastPayment) {
-                $daysSincePayment = $today->diffInDays($lastPayment->paid_at);
-            } else {
-                $daysSincePayment = 365; // افتراضي للذين لم يدفعوا أبداً
-            }
+                    if ($balance <= 0) {
+                        continue;
+                    }
 
-            $balance = array_sum($mokalaf->collectionBalances());
-            $totalArrears += $balance;
+                    $mokalafsWithArrears++;
+                    $totalArrears += $balance;
+                    $daysSincePayment = $mokalaf->last_posted_payment_at
+                        ? $today->diffInDays(Carbon::parse($mokalaf->last_posted_payment_at))
+                        : 365;
 
-            if ($daysSincePayment <= 30) {
-                $arrearsByDelay['1-30_days'] += $balance;
-            } elseif ($daysSincePayment <= 60) {
-                $arrearsByDelay['31-60_days'] += $balance;
-            } elseif ($daysSincePayment <= 90) {
-                $arrearsByDelay['61-90_days'] += $balance;
-            } else {
-                $arrearsByDelay['90+_days'] += $balance;
-            }
-        }
+                    if ($daysSincePayment <= 30) {
+                        $arrearsByDelay['1-30_days'] += $balance;
+                    } elseif ($daysSincePayment <= 60) {
+                        $arrearsByDelay['31-60_days'] += $balance;
+                    } elseif ($daysSincePayment <= 90) {
+                        $arrearsByDelay['61-90_days'] += $balance;
+                    } else {
+                        $arrearsByDelay['90+_days'] += $balance;
+                    }
+                }
+            });
 
         return [
-            'total_mokalafs_with_arrears' => $mokalafsWithBalances->count(),
+            'total_mokalafs_with_arrears' => $mokalafsWithArrears,
             'total_arrears' => $totalArrears,
             'by_delay_period' => $arrearsByDelay,
         ];

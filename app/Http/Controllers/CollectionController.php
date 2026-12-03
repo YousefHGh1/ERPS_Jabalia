@@ -249,9 +249,17 @@ class CollectionController extends Controller
     {
         abort_unless($request->user()->can('collection.approve_discount'), 403);
         $data = $request->validate(['cancel_reason' => ['required', 'string', 'min:3', 'max:1000']]);
-        DB::transaction(fn () => $payment->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id, 'cancel_reason' => $data['cancel_reason']]));
+        DB::transaction(function () use ($payment, $request, $data) {
+            $locked = CollectionPayment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending_approval', 422);
+            $locked->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancelled_by' => $request->user()->id,
+                'cancel_reason' => $data['cancel_reason'],
+            ]);
+        });
         activity()->performedOn($payment)->causedBy($request->user())->withProperties(['reason' => $data['cancel_reason']])->log('رفض سند خصم');
         return back()->with('success', 'تم رفض السند وإلغاؤه.');
     }
-
 }

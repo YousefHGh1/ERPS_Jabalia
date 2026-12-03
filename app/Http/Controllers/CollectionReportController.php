@@ -4,19 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectionPayment;
 use App\Models\CollectionPaymentItem;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\CollectionReportExport;
+use App\Jobs\GenerateCollectionReportExport;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Illuminate\Support\Facades\Storage;
+use App\Services\CollectionReportQuery;
 
 class CollectionReportController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, CollectionReportQuery $reports)
     {
         abort_unless($request->user()->can('collection.view_reports'), 403);
-        $filters = $this->filters($request);
-        $query = $this->filteredPayments($filters);
+        $filters = $reports->filters($request);
+        $query = $reports->payments($filters);
         $payments = (clone $query)->with(['mokalaf', 'items'])->latest('paid_at')->paginate(30)->withQueryString();
 
         if ($filters['service']) {
@@ -56,97 +56,49 @@ class CollectionReportController extends Controller
                 ->groupBy('method')->orderByDesc('cash')->get();
         }
 
-        return view('collection.reports', compact('payments', 'totals', 'services', 'methods', 'filters'));
+        $exports = CollectionReportExport::query()
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        return view('collection.reports', compact('payments', 'totals', 'services', 'methods', 'filters', 'exports'));
     }
 
-    public function export(Request $request)
+    public function export(Request $request, CollectionReportQuery $reports)
     {
         abort_unless($request->user()->can('collection.view_reports'), 403);
-        $filters = $this->filters($request);
-        $query = $this->filteredPayments($filters);
-        $spreadsheet = new Spreadsheet();
-        $summary = $spreadsheet->getActiveSheet();
-        $summary->setTitle('ملخص التقرير');
-        $summary->fromArray(['تقرير تحصيل الجباية', null], null, 'A1');
-        $summary->fromArray(['من', $filters['from'], 'إلى', $filters['to']], null, 'A2');
-        $summary->fromArray(['طريقة الدفع', $filters['method'] ? config('collection.methods.' . $filters['method']) : 'الكل', 'الخدمة', $filters['service'] ? config('collection.services.' . $filters['service']) : 'الكل'], null, 'A3');
-        $matchingItems = CollectionPaymentItem::query()
-            ->join('collection_payments', 'collection_payments.id', '=', 'collection_payment_items.payment_id')
-            ->whereIn('collection_payments.id', (clone $query)->select('collection_payments.id'))
-            ->when($filters['service'], fn ($q) => $q->where('collection_payment_items.service_type', $filters['service']));
-        $summaryCash = $filters['service'] ? (clone $matchingItems)->sum('collection_payment_items.amount') : (clone $query)->sum('total');
-        $summaryDiscount = $filters['service'] ? (clone $matchingItems)->sum('collection_payment_items.discount') : (clone $query)->sum('discount_total');
-        $summary->fromArray(['عدد السندات', (clone $query)->count(), 'المقبوض النقدي', $summaryCash, 'إجمالي الخصومات', $summaryDiscount], null, 'A5');
-        $summary->fromArray(['طريقة الدفع', 'عدد السندات', 'المقبوض النقدي', 'الخصومات'], null, 'A7');
-        $row = 8;
-        $methodRows = $filters['service']
-            ? (clone $matchingItems)->selectRaw('collection_payments.method, COUNT(DISTINCT collection_payments.id) AS payments, SUM(collection_payment_items.amount) AS cash, SUM(collection_payment_items.discount) AS discount')->groupBy('collection_payments.method')->orderBy('collection_payments.method')->get()
-            : (clone $query)->selectRaw('method, COUNT(*) AS payments, SUM(total) AS cash, SUM(discount_total) AS discount')->groupBy('method')->orderBy('method')->get();
-        $methodRows
-            ->each(function ($item) use ($summary, &$row) {
-                $summary->fromArray([config('collection.methods.' . $item->method), (int) $item->payments, (float) $item->cash, (float) $item->discount], null, 'A' . $row++);
-            });
+        $filters = $reports->filters($request);
+        $export = CollectionReportExport::create([
+            'user_id' => $request->user()->id,
+            'filters' => $filters,
+            'status' => 'queued',
+            'file_name' => 'collection-report-'.$filters['from'].'-to-'.$filters['to'].'.xlsx',
+        ]);
 
-        $details = $spreadsheet->createSheet();
-        $details->setTitle('تفاصيل السندات');
-        $details->fromArray(['رقم السند', 'التاريخ', 'رقم المكلف', 'اسم المكلف', 'رقم الهوية', 'طريقة الدفع', 'الخدمة', 'المقبوض النقدي', 'الخصم', 'الحالة'], null, 'A1');
-        $row = 2;
-        (clone $query)->with(['mokalaf', 'items'])->orderBy('paid_at')->chunk(200, function ($payments) use ($details, &$row, $filters) {
-            foreach ($payments as $payment) {
-                foreach ($payment->items as $item) {
-                    if ($filters['service'] && $filters['service'] !== $item->service_type) {
-                        continue;
-                    }
-                    $details->fromArray([
-                        $payment->receipt_no, $payment->paid_at?->format('Y-m-d H:i:s'), $payment->mokalaf_id,
-                        $payment->mokalaf?->name ?? 'مكلف محذوف', $payment->mokalaf?->identity_number ?? '—',
-                        config('collection.methods.' . $payment->method), config('collection.services.' . $item->service_type),
-                        (float) $item->amount, (float) $item->discount, 'معتمد',
-                    ], null, 'A' . $row++);
-                }
-            }
-        });
-
-        foreach ([$summary, $details] as $sheet) {
-            foreach (range('A', $sheet->getHighestDataColumn()) as $column) {
-                $sheet->getColumnDimension($column)->setAutoSize(true);
-            }
-            $sheet->getStyle('A1:' . $sheet->getHighestColumn() . $sheet->getHighestRow())->getAlignment()->setHorizontal('right');
+        try {
+            GenerateCollectionReportExport::dispatch($export->id)->onConnection('collection_reports');
+        } catch (\Throwable $exception) {
+            $export->update(['status' => 'failed']);
+            throw $exception;
         }
 
-        $filename = 'collection-report-' . $filters['from'] . '-to-' . $filters['to'] . '.xlsx';
-        return response()->streamDownload(fn () => (new Xlsx($spreadsheet))->save('php://output'), $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return redirect()->route('collection.reports', $filters)
+            ->with('success', 'بدأ تجهيز التقرير، وسيظهر رابط التنزيل هنا عند اكتماله.');
     }
 
-    private function filters(Request $request): array
+    public function download(Request $request, CollectionReportExport $export)
     {
-        $data = $request->validate([
-            'from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from'],
-            'method' => ['nullable', 'in:' . implode(',', array_keys(config('collection.methods')))],
-            'service' => ['nullable', 'in:' . implode(',', array_keys(config('collection.services')))],
-            'search' => ['nullable', 'string', 'max:120'],
-        ]);
-        $from = $data['from'] ?? today()->startOfMonth()->toDateString();
-        $to = $data['to'] ?? today()->toDateString();
-        if ($from > $to) {
-            [$from, $to] = [$to, $from];
+        abort_unless((int) $export->user_id === (int) $request->user()->id, 404);
+        abort_unless($export->status === 'completed' && $export->file_path, 404);
+
+        if (! Storage::disk('local')->exists($export->file_path)) {
+            $export->update(['status' => 'failed', 'file_path' => null]);
+
+            return redirect()->route('collection.reports')
+                ->with('error', 'ملف التقرير غير متاح؛ أعد طلب التصدير.');
         }
-        return ['from' => $from, 'to' => $to, 'method' => $data['method'] ?? '', 'service' => $data['service'] ?? '', 'search' => trim($data['search'] ?? '')];
-    }
 
-    private function filteredPayments(array $filters): Builder
-    {
-        return CollectionPayment::query()->where('status', 'posted')
-            ->whereBetween('paid_at', [$filters['from'] . ' 00:00:00', $filters['to'] . ' 23:59:59'])
-            ->when($filters['method'], fn ($q) => $q->where('method', $filters['method']))
-            ->when($filters['service'], fn ($q) => $q->whereHas('items', fn ($items) => $items->where('service_type', $filters['service'])))
-            ->when($filters['search'], function ($q) use ($filters) {
-                $term = '%' . $filters['search'] . '%';
-                $q->where(fn ($sub) => $sub->where('receipt_no', 'like', $term)
-                    ->orWhere('mokalaf_id', is_numeric($filters['search']) ? (int) $filters['search'] : -1)
-                    ->orWhereHas('mokalaf', fn ($mokalaf) => $mokalaf->where('name', 'like', $term)->orWhere('identity_number', 'like', $term)));
-            });
+        return Storage::disk('local')->download($export->file_path, $export->file_name);
     }
 }

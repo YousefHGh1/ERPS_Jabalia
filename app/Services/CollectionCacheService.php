@@ -20,27 +20,26 @@ class CollectionCacheService
      */
     public function clearDashboardCache(): void
     {
-        Cache::forget('collection.receivables');
-        Cache::forget('collection.mokalafs_count');
-        Cache::forget('collection.pending_count');
-        Cache::forget('collection.recent_payments');
-        Cache::forget('collection.arrears_stats');
-
-        // مسح Cache بالأ patterns
-        $patterns = [
-            'collection.daily_trend.*',
-            'collection.services.*',
-            'collection.methods.*',
-            'collection.monthly_comparison.*',
-            'collection.weekly_breakdown.*',
-            'collection.discount_analysis.*',
-            'collection.top_mokalafs.*',
-            'collection.service_trend.*',
+        $today = today();
+        $monthStart = $today->copy()->startOfMonth();
+        $keys = [
+            'collection.receivables',
+            'collection.mokalafs_count',
+            'collection.pending_count',
+            'collection.recent_payments',
+            'collection.arrears_stats',
+            'collection.daily_trend.'.$today->toDateString(),
+            'collection.services.'.$monthStart->toDateString(),
+            'collection.methods.'.$monthStart->toDateString(),
+            'collection.monthly_comparison.'.$today->format('Y-m'),
+            'collection.weekly_breakdown.'.$today->toDateString(),
+            'collection.discount_analysis.'.$monthStart->toDateString(),
+            'collection.top_mokalafs.'.$monthStart->toDateString(),
+            'collection.service_trend.'.$monthStart->toDateString(),
         ];
 
-        foreach ($patterns as $pattern) {
-            // Laravel لا يدعم forget by pattern مباشرة، نستخدم طريقة بديلة
-            // في الإنتاج، يمكن استخدام Redis commands أو Cache tags
+        foreach ($keys as $key) {
+            Cache::forget($key);
         }
     }
 
@@ -57,10 +56,7 @@ class CollectionCacheService
      */
     public function clearOnPaymentCreated(): void
     {
-        Cache::forget('collection.receivables');
-        Cache::forget('collection.recent_payments');
-        Cache::forget('collection.daily_trend.' . today()->toDateString());
-        Cache::forget('collection.weekly_breakdown.' . today()->toDateString());
+        $this->clearDashboardCache();
     }
 
     /**
@@ -68,8 +64,7 @@ class CollectionCacheService
      */
     public function clearOnChargeCreated(): void
     {
-        Cache::forget('collection.receivables');
-        Cache::forget('collection.arrears_stats');
+        $this->clearDashboardCache();
     }
 
     /**
@@ -77,7 +72,6 @@ class CollectionCacheService
      */
     public function clearOnPaymentStatusChanged(): void
     {
-        Cache::forget('collection.pending_count');
-        Cache::forget('collection.receivables');
+        $this->clearDashboardCache();
     }
 }

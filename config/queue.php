@@ -42,6 +42,14 @@ return [
             'after_commit' => false,
         ],
 
+        'collection_reports' => [
+            'driver' => 'database',
+            'table' => 'collection_report_queue_jobs',
+            'queue' => 'default',
+            'retry_after' => 660,
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',

@@ -15,7 +15,8 @@ Route::middleware(['auth', \App\Http\Middleware\EagerLoadAuthUser::class])->pref
     Route::post('/payments/{payment}/cancel', [CollectionController::class, 'cancelPayment'])->name('payments.cancel');
     Route::get('/payments/{payment}/receipt', [CollectionController::class, 'receipt'])->name('receipt');
     Route::get('/reports', [CollectionReportController::class, 'index'])->middleware('can:collection.view_reports')->name('reports');
-    Route::get('/reports/export', [CollectionReportController::class, 'export'])->middleware('can:collection.view_reports')->name('reports.export');
+    Route::post('/reports/export', [CollectionReportController::class, 'export'])->middleware('can:collection.view_reports')->name('reports.export');
+    Route::get('/reports/exports/{export}/download', [CollectionReportController::class, 'download'])->middleware('can:collection.view_reports')->name('reports.exports.download');
     Route::get('/discount-rules', [CollectionDiscountRuleController::class, 'index'])->middleware('can:collection.manage_discounts')->name('discount-rules.index');
     Route::get('/discount-rules/create', [CollectionDiscountRuleController::class, 'create'])->middleware('can:collection.manage_discounts')->name('discount-rules.create');
     Route::post('/discount-rules', [CollectionDiscountRuleController::class, 'store'])->middleware('can:collection.manage_discounts')->name('discount-rules.store');

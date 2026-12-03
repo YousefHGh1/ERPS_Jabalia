@@ -9,7 +9,8 @@
         <a class="btn btn-light" href="{{ route('collection.dashboard') }}"><i class="fas fa-chart-line ml-1"></i> لوحة الجباية</a>
     </header>
 
-    <form method="GET" action="{{ route('collection.reports') }}" class="collection-filterbar mb-3">
+    <div class="collection-filterbar mb-3">
+        <form method="GET" action="{{ route('collection.reports') }}">
         <div class="collection-filter-grid">
             <div><label for="report-from">من تاريخ</label><input id="report-from" type="date" name="from" class="form-control" value="{{ $filters['from'] }}"></div>
             <div><label for="report-to">إلى تاريخ</label><input id="report-to" type="date" name="to" class="form-control" value="{{ $filters['to'] }}"></div>
@@ -18,11 +19,58 @@
             <div><label for="report-search">بحث في السند أو المكلف</label><input id="report-search" name="search" class="form-control" value="{{ $filters['search'] }}" placeholder="رقم سند، اسم، هوية أو رقم مكلف"></div>
             <div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="fas fa-filter ml-1"></i> تطبيق</button><a class="btn btn-light" href="{{ route('collection.reports') }}" title="مسح الفلاتر"><i class="fas fa-rotate-right"></i></a></div>
         </div>
+        </form>
         <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap">
             <small class="collection-subtext">تظهر السندات المعتمدة فقط · {{ $filters['from'] }} — {{ $filters['to'] }}</small>
-            <a class="btn btn-sm btn-outline-success mt-2 mt-md-0" href="{{ route('collection.reports.export', request()->query()) }}"><i class="fas fa-file-excel ml-1"></i> تصدير Excel بالتصفية الحالية</a>
+            <form method="POST" action="{{ route('collection.reports.export') }}" class="mt-2 mt-md-0">
+                @csrf
+                @foreach($filters as $key => $value)
+                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                @endforeach
+                <button class="btn btn-sm btn-outline-success"><i class="fas fa-file-excel ml-1"></i> تجهيز Excel بالتصفية الحالية</button>
+            </form>
         </div>
-    </form>
+    </div>
+
+    @if(session('success') || session('error'))
+        <div class="alert {{ session('error') ? 'alert-danger' : 'alert-success' }}" role="alert">
+            {{ session('error') ?? session('success') }}
+        </div>
+    @endif
+
+    @if($exports->isNotEmpty())
+        <article class="collection-panel mb-3">
+            <div class="collection-panel-head"><div><h3>تصديراتك الأخيرة</h3><small>حدّث الصفحة لمراجعة حالة الملفات قيد التجهيز.</small></div></div>
+            <div class="table-responsive">
+                <table class="table collection-table">
+                    <thead><tr><th>الملف</th><th>الحالة</th><th>تاريخ الطلب</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach($exports as $export)
+                            <tr>
+                                <td>{{ $export->file_name }}</td>
+                                <td>
+                                    @switch($export->status)
+                                        @case('queued') بانتظار المعالجة @break
+                                        @case('processing') قيد التجهيز @break
+                                        @case('completed') جاهز للتنزيل @break
+                                        @default تعذر إنشاء الملف
+                                    @endswitch
+                                </td>
+                                <td>{{ $export->created_at?->format('Y-m-d H:i') }}</td>
+                                <td>
+                                    @if($export->status === 'completed')
+                                        <a class="btn btn-sm btn-success" href="{{ route('collection.reports.exports.download', $export) }}">تنزيل Excel</a>
+                                    @elseif($export->status === 'failed')
+                                        <span class="text-danger">أعد طلب التصدير.</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    @endif
 
     <section class="row mb-3">
         @foreach([['عدد السندات',$totals['count'],'fa-receipt'],['المقبوض النقدي',$totals['cash'],'fa-money-bill-wave'],['إجمالي الخصومات',$totals['discount'],'fa-percent']] as [$label,$value,$icon])
